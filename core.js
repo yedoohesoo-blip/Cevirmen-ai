@@ -6,10 +6,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-const todayKey = (d=new Date()) => {
-  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
-  return `${y}-${m}-${day}`;
-};
+const todayKey = (d=new Date()) => d.toISOString().slice(0,10);
 const isNative = () => !!(window.AndroidBridge && window.AndroidBridge.isNative && window.AndroidBridge.isNative());
 const haptic = (type="light") => { if(isNative() && window.AndroidBridge.vibrate) try{window.AndroidBridge.vibrate(type);}catch{} };
 const b64DecodeUtf8 = b64 => { const bin=atob(b64), bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i); return new TextDecoder().decode(bytes); };
@@ -89,23 +86,7 @@ function showPromptSheet(title, label, defaultVal="", placeholder=""){
   });
 }
 
-function showConfirmSheet(title, msg){
-  return new Promise(resolve => {
-    $("#confirmSheetTitle").textContent = title || "Onay";
-    $("#confirmSheetMsg").textContent = msg || "";
-    const done = ok => {
-      closeModal("confirmSheetModal");
-      $("#confirmSheetYes").onclick = null; $("#confirmSheetNo").onclick = null;
-      resolve(ok);
-    };
-    $("#confirmSheetYes").onclick = () => done(true);
-    $("#confirmSheetNo").onclick = () => done(false);
-    openModal("confirmSheetModal");
-  });
-}
-
 window.__onHardwareBack = () => {
-  if($("#lockScreen")?.classList.contains("open")) return "handled";
   if($("#lightbox")?.classList.contains("open")){ $("#lightbox").classList.remove("open"); return "handled"; }
   const openModals = $$(".modal.open");
   if(openModals.length){ openModals[openModals.length-1].classList.remove("open"); return "handled"; }
@@ -145,18 +126,15 @@ const defaultState = () => ({
   apiProfiles:[{id:"def", name:"LiteRouter (Varsayılan)", baseUrl:"https://api.literouter.com/v1", apiKey:""}],
   activeProfileId:"def",
   singleModel:true, taskModels:{text:"", vision:"", chat:""},
-  favModels:[], cachedModels:[], lrCosts:[], lrLastScan:0, modelSpeeds:{},
+  favModels:[], cachedModels:[], lrCosts:[], lrLastScan:0,
   srcLang:"auto", tgtLang:"tr",
   honorificMode:"keep",
   slidingContext:true,
   tmEnabled:true,
-  nativeTts:true,
-  bioLock:false,
   browserTweaks:{infiniteScroll:false, unlockCopy:true, antiPopup:true},
   budget:{dailyUsd:0.50, dailyTok:250000, autoCheap:true, cheapModel:"", todayDate:todayKey(), todayUsd:0, todayTok:0},
   gist:{token:"", id:""},
   flashcards:[],
-  customFonts:[],
   stream:true, keepScreen:true, immersiveReader:true, tnEnabled:false, clipWatch:true, autoWatch:true, lastAutoWatch:0,
   temp:0.3, chunkSize:6000, priceIn:0.15, priceOut:0.60,
   appTheme:"default", animStyle:"fade", lastBackup:0, dailyGoalMins:30,
@@ -166,10 +144,10 @@ const defaultState = () => ({
   tabs:[{id:"tab1",title:"Google",url:"https://www.google.com"}], activeTabId:"tab1",
   browserHistory:[],
   bAutoSave:true, history:[], highlights:[], dailyActivity:{},
-  mangaStyle:{dir:"webtoon", dualPage:true, autoSlice:true, font:"system-ui, -apple-system, sans-serif", scale:1.0, alpha:1.0, border:"#8b5cf6"},
+  mangaStyle:{dir:"webtoon", dualPage:true, font:"system-ui, -apple-system, sans-serif", scale:1.0, alpha:1.0, border:"#8b5cf6"},
   stats:{totalSecs:0, totalWords:0, streak:0, lastDay:""},
   usage:{reqs:0, inTok:0, outTok:0, totalMs:0},
-  reader:{theme:"night", font:"Georgia,serif", size:18, lh:1.8, width:"760px", align:"left", viewMode:"tr", pageMode:"scroll",
+  reader:{theme:"night", font:"Georgia,serif", size:18, lh:1.8, width:"760px", align:"left", viewMode:"tr",
     dimmer:0, amber:0, litrpgHud:true,
     dlgColor:false, bionic:false, ruler:false, prefetch:true, ttsCont:true, ttsRate:1.0, ttsMode:"multi", voiceName:"", scrollSpeed:3}
 });
@@ -186,13 +164,11 @@ let S = (() => {
       browserTweaks:{...d.browserTweaks,...(raw.browserTweaks||{})},
       budget:{...d.budget,...(raw.budget||{})},
       gist:{...d.gist,...(raw.gist||{})},
-      modelSpeeds:{...(raw.modelSpeeds||{})},
       apiProfiles:raw.apiProfiles?.length?raw.apiProfiles:d.apiProfiles,
       prompts:raw.prompts?.length?raw.prompts:d.prompts, bookmarks:raw.bookmarks||d.bookmarks,
       tabs:raw.tabs?.length?raw.tabs:d.tabs, navTabs:raw.navTabs?.length?raw.navTabs:d.navTabs,
       browserHistory:Array.isArray(raw.browserHistory)?raw.browserHistory:[],
       flashcards:Array.isArray(raw.flashcards)?raw.flashcards:[],
-      customFonts:Array.isArray(raw.customFonts)?raw.customFonts:[],
       glossary:raw.glossary||[], history:raw.history||[], highlights:raw.highlights||[], lrCosts:raw.lrCosts||[]};
     if(m.mangaStyle.font) m.mangaStyle.font = m.mangaStyle.font.replace(/['"]/g, "");
     if(m.budget.todayDate !== todayKey()){ m.budget.todayDate = todayKey(); m.budget.todayUsd = 0; m.budget.todayTok = 0; }
@@ -216,7 +192,16 @@ function getModelForTask(task="text"){
 
 let lastNativeSig = "";
 function saveState(forceNative=false){
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(e){ debugLog("ERR","localStorage: "+e.message); }
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+  } catch(e){
+    debugLog("ERR","localStorage: "+e.message);
+    if(e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || e.message?.includes('quota')){
+      if(Array.isArray(S.history)) S.history = S.history.filter(x => x.pinned).slice(0, 100);
+      if(Array.isArray(S.browserHistory)) S.browserHistory = S.browserHistory.slice(0, 50);
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(ignored){}
+    }
+  }
   const cfg = {
     apiKey:S.apiKey, baseUrl:S.baseUrl, model:getModelForTask("text"),
     visionModel:getModelForTask("vision"), tgtLang:langName(S.tgtLang), tgtCode:langShort(S.tgtLang),
@@ -234,159 +219,48 @@ function saveState(forceNative=false){
   }
 }
 
-/* ===================== BİYOMETRİK KİLİT ===================== */
-function requestUnlock(){
-  if(isNative() && window.AndroidBridge.requestBiometricAuth){
-    window.AndroidBridge.requestBiometricAuth();
-  } else {
-    $("#lockScreen")?.classList.remove("open");
-  }
-}
-window.__onBiometricResult = ok => {
-  if(ok){ $("#lockScreen")?.classList.remove("open"); haptic("success"); }
-  else { toast("Doğrulama başarısız veya iptal edildi"); }
-};
-$("#unlockAppBtn")?.addEventListener("click", requestUnlock);
-if(S.bioLock && isNative() && window.AndroidBridge.requestBiometricAuth){
-  $("#lockScreen")?.classList.add("open");
-  setTimeout(requestUnlock, 250);
-}
-
-/* ===================== INDEXEDDB v4: HAFİF META + İÇERİK + MEDYA + TM + FONT ===================== */
+/* ===================== INDEXEDDB: KÜTÜPHANE, MEDYA VE TM CACHE ===================== */
 const DB_NAME = "CevirmenAI_Library_v2";
-let dbPromise = null, dbMigrated = false;
-
-function extractBookMeta(b){
-  return {
-    id: b.id, title: b.title || "Kitap", author: b.author || "", format: b.format || "KİTAP",
-    status: b.status || "reading", isManga: !!b.isManga, cover: b.cover || "",
-    tags: Array.isArray(b.tags) ? b.tags : [], curChap: b.curChap || 0,
-    chapCount: Array.isArray(b.chapters) ? b.chapters.length : (b.chapCount || 0),
-    lastRead: b.lastRead || 0, deletedAt: b.deletedAt || null,
-    sourceHost: b.sourceHost || "", seriesKey: b.seriesKey || "", sourceUrl: b.sourceUrl || ""
-  };
-}
-
+let dbPromise = null;
 function openDB(){
   if(dbPromise) return dbPromise;
   dbPromise = new Promise((res,rej)=>{
-    const req = indexedDB.open(DB_NAME, 4);
+    const req = indexedDB.open(DB_NAME, 3);
     req.onupgradeneeded = e => {
       const db = e.target.result;
       if(!db.objectStoreNames.contains("books")) db.createObjectStore("books",{keyPath:"id"});
-      if(!db.objectStoreNames.contains("books_meta")) db.createObjectStore("books_meta",{keyPath:"id"});
-      if(!db.objectStoreNames.contains("books_content")) db.createObjectStore("books_content",{keyPath:"id"});
       if(!db.objectStoreNames.contains("media")) db.createObjectStore("media",{keyPath:"id"});
       if(!db.objectStoreNames.contains("tm")) db.createObjectStore("tm",{keyPath:"k"});
-      if(!db.objectStoreNames.contains("fonts")) db.createObjectStore("fonts",{keyPath:"name"});
     };
-    req.onsuccess = async () => {
-      const db = req.result;
-      if(!dbMigrated){
-        dbMigrated = true;
-        try{
-          const oldBooks = await new Promise(r => {
-            const rq = db.transaction("books","readonly").objectStore("books").getAll();
-            rq.onsuccess = () => r(rq.result || []); rq.onerror = () => r([]);
-          });
-          if(oldBooks.length){
-            const tx = db.transaction(["books_meta","books_content","books"], "readwrite");
-            for(const b of oldBooks){
-              tx.objectStore("books_meta").put(extractBookMeta(b));
-              tx.objectStore("books_content").put(b);
-              tx.objectStore("books").delete(b.id);
-            }
-          }
-        }catch(err){ debugLog("DB_MIG", err.message); }
-      }
-      res(db);
-    };
+    req.onsuccess = () => res(req.result);
     req.onerror = () => rej(req.error);
   });
   return dbPromise;
 }
-
-async function dbAllMeta(){
-  const db = await openDB();
-  return new Promise((res,rej)=>{
-    const r = db.transaction("books_meta","readonly").objectStore("books_meta").getAll();
-    r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error);
-  });
-}
-async function dbAll(){
-  const db = await openDB();
-  return new Promise((res,rej)=>{
-    const r = db.transaction("books_content","readonly").objectStore("books_content").getAll();
-    r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error);
-  });
-}
-async function dbGet(id){
-  const db = await openDB();
-  return new Promise((res,rej)=>{
-    const r = db.transaction("books_content","readonly").objectStore("books_content").get(id);
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  });
-}
-async function dbPut(obj){
-  const db = await openDB();
-  return new Promise((res,rej)=>{
-    const tx = db.transaction(["books_meta","books_content"],"readwrite");
-    tx.objectStore("books_meta").put(extractBookMeta(obj));
-    tx.objectStore("books_content").put(obj);
-    tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
-  });
-}
-async function dbDel(id){
-  const db = await openDB();
-  return new Promise((res,rej)=>{
-    const tx = db.transaction(["books_meta","books_content"],"readwrite");
-    tx.objectStore("books_meta").delete(id);
-    tx.objectStore("books_content").delete(id);
-    tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
-  });
-}
+async function dbAll(){ const db=await openDB(); return new Promise((res,rej)=>{ const r=db.transaction("books","readonly").objectStore("books").getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); }); }
+async function dbGet(id){ const db=await openDB(); return new Promise((res,rej)=>{ const r=db.transaction("books","readonly").objectStore("books").get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function dbPut(obj){ const db=await openDB(); return new Promise((res,rej)=>{ const r=db.transaction("books","readwrite").objectStore("books").put(obj); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
+async function dbDel(id){ const db=await openDB(); return new Promise((res,rej)=>{ const r=db.transaction("books","readwrite").objectStore("books").delete(id); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
 async function mediaPut(id, dataUrl){ const db=await openDB(); return new Promise((res,rej)=>{ const r=db.transaction("media","readwrite").objectStore("media").put({id, dataUrl, ts:Date.now()}); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
 async function mediaGet(id){ const db=await openDB(); return new Promise((res,rej)=>{ const r=db.transaction("media","readonly").objectStore("media").get(id); r.onsuccess=()=>res(r.result?.dataUrl||""); r.onerror=()=>rej(r.error); }); }
-async function fontPut(name, dataUrl){ const db=await openDB(); return new Promise((res,rej)=>{ const r=db.transaction("fonts","readwrite").objectStore("fonts").put({name, dataUrl}); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); }
-async function fontAll(){ const db=await openDB(); return new Promise((res,rej)=>{ const r=db.transaction("fonts","readonly").objectStore("fonts").getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); }); }
 
-function compressCoverDataUrl(dataUrl, maxW=300, quality=0.76){
-  return new Promise(resolve => {
-    if(!dataUrl || !dataUrl.startsWith("data:image/")) return resolve(dataUrl || "");
-    const img = new Image();
-    img.onerror = () => resolve(dataUrl);
-    img.onload = () => {
-      if(img.width <= maxW && dataUrl.length < 45000) return resolve(dataUrl);
-      const w = Math.min(maxW, img.width), h = Math.round(img.height * (w / img.width));
-      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-      cv.getContext("2d").drawImage(img, 0, 0, w, h);
-      resolve(cv.toDataURL("image/jpeg", quality));
-    };
-    img.src = dataUrl;
-  });
-}
-
-function getTmContextSig(bookId=null){
-  const p = S.prompts.find(x=>x.id===S.activePromptId) || S.prompts[0];
-  const gSig = S.glossEnabled ? S.glossary.filter(g => !g.bookId || g.bookId==="global" || (bookId && g.bookId===bookId)).map(g=>g.src+"="+g.tgt).join("|") : "";
-  return fastHash(`${S.tgtLang}|${S.honorificMode}|${S.tnEnabled?1:0}|${p?.text||""}|${gSig}`);
-}
-async function tmLookup(src, tgtLang=S.tgtLang, bookId=null){
+async function tmLookup(src, tgtLang=S.tgtLang){
   if(!S.tmEnabled || !src || src.length > 4000) return null;
   try{
     const db = await openDB();
-    const k = tgtLang + ":" + getTmContextSig(bookId) + ":" + fastHash(src.trim());
+    const k = tgtLang + ":" + fastHash(src.trim());
     return await new Promise(res => {
       const r = db.transaction("tm","readonly").objectStore("tm").get(k);
-      r.onsuccess = () => res(r.result?.out || null); r.onerror = () => res(null);
+      r.onsuccess = () => res(r.result?.out || null);
+      r.onerror = () => res(null);
     });
   }catch{ return null; }
 }
-async function tmStore(src, out, tgtLang=S.tgtLang, bookId=null){
+async function tmStore(src, out, tgtLang=S.tgtLang){
   if(!S.tmEnabled || !src || !out || src.length > 4000) return;
   try{
     const db = await openDB();
-    const k = tgtLang + ":" + getTmContextSig(bookId) + ":" + fastHash(src.trim());
+    const k = tgtLang + ":" + fastHash(src.trim());
     db.transaction("tm","readwrite").objectStore("tm").put({k, out, ts:Date.now()});
   }catch{}
 }
@@ -400,35 +274,6 @@ async function tmClear(){
   const db = await openDB();
   return new Promise(res => { const r = db.transaction("tm","readwrite").objectStore("tm").clear(); r.onsuccess=()=>res(); r.onerror=()=>res(); });
 }
-
-/* ===================== ÖZEL FONT YÜKLEME ===================== */
-async function loadSavedCustomFonts(){
-  try{
-    const fonts = await fontAll();
-    const sel = $("#rFontSel");
-    for(const f of fonts){
-      try{
-        const ff = new FontFace(f.name, `url(${f.dataUrl})`);
-        await ff.load(); document.fonts.add(ff);
-        if(sel && ![...sel.options].some(o => o.value === `'${f.name}',serif`)){
-          const opt = document.createElement("option");
-          opt.value = `'${f.name}',serif`; opt.textContent = `✨ ${f.name}`;
-          sel.appendChild(opt);
-        }
-      }catch{}
-    }
-  }catch{}
-}
-$("#rCustomFontBtn")?.addEventListener("click", () => $("#rCustomFontInput").click());
-$("#rCustomFontInput")?.addEventListener("change", async e => {
-  const f = e.target.files?.[0]; e.target.value = ""; if(!f) return;
-  const cleanName = f.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9ÇĞİÖŞÜçğıöşü _-]/g,"").slice(0,28) || "OzelFont";
-  const dataUrl = await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.onerror=rej; fr.readAsDataURL(f); });
-  await fontPut(cleanName, dataUrl);
-  await loadSavedCustomFonts();
-  S.reader.font = `'${cleanName}',serif`; saveState(); applyReaderPrefs();
-  toast(`✨ "${cleanName}" fontu yüklendi ve uygulandı!`);
-});
 
 /* ===================== TEMA, NAVİGASYON & HEADER ===================== */
 const ALL_TABS = [
@@ -480,7 +325,7 @@ function switchView(id){
   }
 }
 
-/* ===================== AI MOTORU 2.0 (GERÇEK USAGE + KARAKTER SESİ + SLIDING CTX) ===================== */
+/* ===================== AI MOTORU 2.0 (SLIDING CTX + HONORIFIC + FALLBACK + BÜTÇE) ===================== */
 function splitChunks(text, maxLen){
   const limit = Math.max(1200, Number(maxLen) || S.chunkSize || 6000);
   if(text.length <= limit) return [text];
@@ -499,21 +344,7 @@ function getLastSentences(txt, count=3){
   return sents.slice(-count).join(" ").slice(-450);
 }
 
-function estimatePromptTokensSafe(messages){
-  let tok = 0;
-  for(const m of messages){
-    if(typeof m.content === "string") tok += Math.ceil(m.content.length / 4);
-    else if(Array.isArray(m.content)){
-      for(const part of m.content){
-        if(part.type === "text") tok += Math.ceil((part.text || "").length / 4);
-        else if(part.type === "image_url") tok += 550; // Base64 şişmesini engelle
-      }
-    }
-  }
-  return Math.max(1, tok);
-}
-
-function buildSystemPrompt(bookId=null, prevContext="", bookObj=null){
+function buildSystemPrompt(bookId=null, prevContext=""){
   const p = S.prompts.find(x=>x.id===S.activePromptId) || S.prompts[0];
   let sys = p.text + `\nKaynak Dil: ${langName(S.srcLang)} | Hedef Dil: ${langName(S.tgtLang)}.`;
   if(S.honorificMode === "keep") sys += "\nONORİFİK KURALI: Japonca/Korece/Çince saygı eklerini (-san, -sama, -kun, Senpai, Hyung, Oppa, Shixiong vb.) orijinal şekliyle koru.";
@@ -526,11 +357,6 @@ function buildSystemPrompt(bookId=null, prevContext="", bookObj=null){
     if(activeGloss.length){
       sys += "\nZORUNLU TERİM SÖZLÜĞÜ (Bu karşılıkları birebir kullan):\n" + activeGloss.slice(0,120).map(g=>`- ${g.src} => ${g.tgt}`).join("\n");
     }
-  }
-  // Karakter Konuşma Tarzı Kilidi (Character Voice)
-  const voices = (bookObj?.wiki?.chars || []).filter(c => c.voice && c.voice.trim());
-  if(voices.length){
-    sys += "\nKARAKTER KONUŞMA ÜSLUBU KİLİDİ (Bu karakterlerin diyaloglarında belirtilen üslubu uygula):\n" + voices.slice(0,25).map(c=>`- ${c.name}: ${c.voice.trim()}`).join("\n");
   }
   if(S.slidingContext && prevContext && prevContext.trim()){
     sys += `\n[ÖNCEKİ BAĞLAM — BUNU ÇEVİRME, SADECE ÜSLUP/ZAMİR/HİTAP TUTARLILIĞI İÇİN REFERANS AL]:\n"${prevContext.trim()}"`;
@@ -555,11 +381,10 @@ async function callAI({messages, model, task="text", temperature, stream, onDelt
     if(mi > 0){ debugLog("FALLBACK", `${primaryMdl} başarısız -> Yedek model: ${mdl}`); toast(`🛡️ Yedek modele geçildi: ${mdl.split("/").pop()}`); }
     for(let attempt=0; attempt<2; attempt++){
       try{
-        const bodyObj = {model:mdl, messages, temperature: temperature ?? S.temp, stream:useStream};
         const r = await fetch(baseUrl + "/chat/completions", {
           method:"POST", signal,
           headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiKey},
-          body:JSON.stringify(bodyObj)
+          body:JSON.stringify({model:mdl, messages, temperature: temperature ?? S.temp, stream:useStream})
         });
         if(!r.ok){
           const errTxt = await r.text().catch(()=>"");
@@ -567,7 +392,7 @@ async function callAI({messages, model, task="text", temperature, stream, onDelt
           if((r.status===429 || r.status>=500) && mi < tryModels.length-1){ lastErr = new Error(`API ${r.status}`); break; }
           throw new Error(`API ${r.status}: ${errTxt.slice(0,140)}`);
         }
-        let out = "", realInTok = 0, realOutTok = 0;
+        let out = "";
         if(useStream && r.body){
           const reader = r.body.getReader(), dec = new TextDecoder(); let buf = "";
           while(true){
@@ -577,25 +402,18 @@ async function callAI({messages, model, task="text", temperature, stream, onDelt
             for(const ln of lines){
               const s = ln.trim(); if(!s.startsWith("data:")) continue;
               const payload = s.slice(5).trim(); if(payload === "[DONE]") continue;
-              try{
-                const j = JSON.parse(payload);
-                if(j.usage){ realInTok = j.usage.prompt_tokens || realInTok; realOutTok = j.usage.completion_tokens || realOutTok; }
-                const d = j.choices?.[0]?.delta?.content || "";
-                if(d){ out += d; if(onDelta) onDelta(d, out); }
-              }catch{}
+              try{ const j = JSON.parse(payload); const d = j.choices?.[0]?.delta?.content || ""; if(d){ out += d; if(onDelta) onDelta(d, out); } }catch{}
             }
           }
         } else {
           const j = await r.json();
-          if(j.usage){ realInTok = j.usage.prompt_tokens || 0; realOutTok = j.usage.completion_tokens || 0; }
           out = j.choices?.[0]?.message?.content || "";
           if(onDelta) onDelta(out, out);
         }
-        const elapsed = Math.max(1, Math.round(performance.now()-t0));
-        const inT = realInTok > 0 ? realInTok : estimatePromptTokensSafe(messages);
-        const outT = realOutTok > 0 ? realOutTok : Math.ceil(out.length / 4);
+        const inT = Math.round(JSON.stringify(messages).length/4);
+        const outT = Math.round(out.length/4);
         const usd = (inT/1e6)*(S.priceIn||0.15) + (outT/1e6)*(S.priceOut||0.60);
-        S.usage.reqs++; S.usage.inTok += inT; S.usage.outTok += outT; S.usage.totalMs += elapsed;
+        S.usage.reqs++; S.usage.inTok += inT; S.usage.outTok += outT; S.usage.totalMs += Math.round(performance.now()-t0);
         S.budget.todayTok += (inT + outT);
         S.budget.todayUsd += usd;
         if(S.budget.dailyUsd > 0 && S.budget.todayUsd >= S.budget.dailyUsd * 0.85 && S.budget.todayUsd - usd < S.budget.dailyUsd * 0.85){
@@ -629,7 +447,7 @@ function detectQualityIssues(src, out){
   return issues;
 }
 
-/* ===================== 1. METİN ÇEVİRİSİ + EDİTÖR DIFF & GERİ AL ===================== */
+/* ===================== 1. METİN ÇEVİRİSİ ===================== */
 function initLangSelects(){
   $("#srcLang").innerHTML = LANGS.map(([c,n])=>`<option value="${c}">${n}</option>`).join("");
   $("#tgtLang").innerHTML = LANGS.filter(l=>l[0]!=="auto").map(([c,n])=>`<option value="${c}">${n}</option>`).join("");
@@ -657,31 +475,7 @@ function updateSrcCostHint(){
 }
 $("#srcText")?.addEventListener("input", updateSrcCostHint);
 
-let splitCompareOn = false, lastBeforeEdit = "", lastAfterEdit = "";
-function hideDiffTools(){
-  lastBeforeEdit = ""; lastAfterEdit = "";
-  $("#diffBox")?.classList.remove("show");
-  if($("#diffToggleBtn")) $("#diffToggleBtn").style.display = "none";
-  if($("#undoEditBtn")) $("#undoEditBtn").style.display = "none";
-}
-
-function buildWordDiffHtml(oldStr, newStr){
-  const a = oldStr.split(/(\s+)/), b = newStr.split(/(\s+)/);
-  const n = a.length, m = b.length;
-  if(n * m > 180000) return `<div class="diff-del">${esc(oldStr)}</div><hr style="margin:6px 0;border-color:var(--border)"><div class="diff-add">${esc(newStr)}</div>`;
-  const dp = Array.from({length:n+1}, () => new Uint16Array(m+1));
-  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) dp[i][j] = a[i]===b[j] ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
-  let i=0, j=0, html="";
-  while(i<n && j<m){
-    if(a[i]===b[j]){ html += esc(a[i]); i++; j++; }
-    else if(dp[i+1][j] >= dp[i][j+1]){ html += `<span class="diff-del">${esc(a[i])}</span>`; i++; }
-    else { html += `<span class="diff-add">${esc(b[j])}</span>`; j++; }
-  }
-  while(i<n) html += `<span class="diff-del">${esc(a[i++])}</span>`;
-  while(j<m) html += `<span class="diff-add">${esc(b[j++])}</span>`;
-  return html;
-}
-
+let splitCompareOn = false;
 function syncSplitCompare(){
   const box = $("#splitCompareBox"), out = $("#outText");
   if(!box || !out) return;
@@ -704,7 +498,6 @@ async function doTranslate(customSysExtra=null){
   const text = $("#srcText").value.trim();
   if(!text) return toast("Çevrilecek metin yaz");
   if(transAbort){ transAbort.abort(); transAbort=null; return; }
-  hideDiffTools();
 
   const btn = $("#transBtn"), st = $("#transStatus"), prog = $("#transProg"), outEl = $("#outText");
   if(!customSysExtra){
@@ -763,40 +556,27 @@ $("#transBtn").onclick = () => doTranslate();
 $("#pasteBtn").onclick = async () => {
   try{ const t = isNative() && window.AndroidBridge.getClipboardText ? window.AndroidBridge.getClipboardText() : await navigator.clipboard.readText(); if(t){ $("#srcText").value=t; updateSrcCostHint(); toast("Yapıştırıldı"); } }catch{ toast("Pano okunamadı"); }
 };
-$("#clearTextBtn").onclick = () => { $("#srcText").value=""; $("#outText").textContent=""; $("#qualityBox").innerHTML=""; hideDiffTools(); updateSrcCostHint(); syncSplitCompare(); };
+$("#clearTextBtn").onclick = () => { $("#srcText").value=""; $("#outText").textContent=""; $("#qualityBox").innerHTML=""; updateSrcCostHint(); syncSplitCompare(); };
 $("#copyOutBtn").onclick = () => copyText($("#outText").textContent);
 $("#shareOutBtn").onclick = () => shareText("Çeviri", $("#outText").textContent);
 
 $("#editFixBtn").onclick = async () => {
   const src = $("#srcText").value.trim(), out = $("#outText").textContent.trim();
   if(!out) return toast("Önce bir çeviri yap");
-  const prevOut = out;
   const st = $("#transStatus"); st.className="status"; st.textContent = "🪄 AI Editör çeviriyi cilalıyor…";
   try{
     const sys = `Sen usta bir Türkçe editörsün. Verilen orijinal metin ile mevcut çeviriyi kıyasla: eksik/atlanan yerleri tamamla, halüsilasyon/tekrar varsa temizle, mekanik cümleleri akıcı ve doğal Türkçe'ye çevir. Sadece düzeltilmiş nihai çeviriyi yaz.` +
       (S.glossEnabled && S.glossary.length ? "\nSözlük:\n" + S.glossary.slice(0,80).map(g=>`- ${g.src} => ${g.tgt}`).join("\n") : "");
-    const fixed = await callAI({
+    await callAI({
       task:"text",
       messages:[{role:"system",content:sys},{role:"user",content:`[ORİJİNAL]\n${src.slice(0,5000)}\n\n[MEVCUT ÇEVİRİ]\n${out.slice(0,6000)}`}],
       onDelta:(_, full) => { $("#outText").textContent = full; if(splitCompareOn) syncSplitCompare(); }
     });
     $("#qualityBox").innerHTML = "";
-    lastBeforeEdit = prevOut; lastAfterEdit = fixed.trim();
-    $("#diffBox").innerHTML = buildWordDiffHtml(lastBeforeEdit, lastAfterEdit);
-    $("#diffToggleBtn").style.display = "inline-flex";
-    $("#undoEditBtn").style.display = "inline-flex";
-    st.className="status ok"; st.textContent = "🪄 Editör düzeltmesi tamamlandı! (± Fark ile değişimleri görebilirsin)";
+    st.className="status ok"; st.textContent = "🪄 Editör düzeltmesi tamamlandı!";
     haptic("success");
   }catch(e){ st.className="status error"; st.textContent = e.message; }
 };
-
-$("#diffToggleBtn")?.addEventListener("click", () => { $("#diffBox").classList.toggle("show"); });
-$("#undoEditBtn")?.addEventListener("click", () => {
-  if(!lastBeforeEdit) return;
-  $("#outText").textContent = lastBeforeEdit;
-  if(splitCompareOn) syncSplitCompare();
-  hideDiffTools(); toast("↩ Önceki çeviriye geri dönüldü");
-});
 
 $("#ocrImgBtn").onclick = () => $("#ocrImgInput").click();
 $("#ocrImgInput").onchange = async e => {
@@ -909,7 +689,7 @@ function renderHistory(){
       <button class="btn small" data-load="${h.id}">Aç</button>
     </div>`).join("");
   el.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>{ const x=S.history.find(i=>i.id===b.dataset.pin); if(x){x.pinned=!x.pinned; saveState(); renderHistory();} });
-  el.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{ const x=S.history.find(i=>i.id===b.dataset.load); if(x){$("#srcText").value=x.src; $("#outText").textContent=x.out; hideDiffTools(); updateSrcCostHint(); syncSplitCompare(); toast("Geçmişten yüklendi");} });
+  el.querySelectorAll("[data-load]").forEach(b=>b.onclick=()=>{ const x=S.history.find(i=>i.id===b.dataset.load); if(x){$("#srcText").value=x.src; $("#outText").textContent=x.out; updateSrcCostHint(); syncSplitCompare(); toast("Geçmişten yüklendi");} });
 }
 $("#histSearch")?.addEventListener("input", renderHistory);
 $("#clearHistBtn").onclick = () => { S.history = S.history.filter(x=>x.pinned); saveState(); renderHistory(); toast("Sabitlenmeyen geçmiş temizlendi"); };
@@ -1110,14 +890,13 @@ window.__onNativeExportPageEpub = (t64, u64, body64) => {
 
 async function saveWebChapterToLibrary(ch){
   const { host, bookTitle, seriesKey } = ch.seriesKey ? ch : deriveSeriesKeyAndTitle(ch.url, ch.title, ch.bookTitle);
-  const allMeta = await dbAllMeta();
+  const all = await dbAll();
   const cleanUrl = (ch.url || "").split("#")[0];
-  const metaMatch = allMeta.find(b => !b.deletedAt && (
+  let book = all.find(b => !b.deletedAt && (
     (b.seriesKey && b.seriesKey === seriesKey) ||
     (b.sourceHost === host && b.title.toLowerCase() === bookTitle.toLowerCase()) ||
-    (b.sourceUrl && b.sourceUrl.split("#")[0] === cleanUrl)
+    b.chapters.some(c => c.url && c.url.split("#")[0] === cleanUrl)
   ));
-  let book = metaMatch ? await dbGet(metaMatch.id) : null;
   if(!book){
     book = {id:uid(), title:bookTitle, author:host, format:"WEB", status:"reading", sourceHost:host, seriesKey, sourceUrl:cleanUrl, cover:ch.cover||"", tags:["Web Novel"], curChap:0, lastRead:Date.now(), scrollMap:{},
       chapters:[{title:ch.title, text:ch.origText, trText:ch.trText, url:cleanUrl}]};
@@ -1202,46 +981,6 @@ async function analyzeMangaImageB64(imgB64){
   return [];
 }
 
-// Uzun Webtoon Şeridi Akıllı Dilimleme (Auto-Slice)
-async function analyzeMangaDataUrlSmart(dataUrl){
-  if(S.mangaStyle.autoSlice === false) return analyzeMangaImageB64(dataUrl.split(",")[1]);
-  return new Promise(resolve => {
-    const img = new Image();
-    img.onerror = () => analyzeMangaImageB64(dataUrl.split(",")[1]).then(resolve).catch(()=>resolve([]));
-    img.onload = async () => {
-      try{
-        const ratio = img.height / Math.max(1, img.width);
-        if(ratio < 2.2){
-          resolve(await analyzeMangaImageB64(dataUrl.split(",")[1]));
-          return;
-        }
-        const sliceH = Math.round(img.width * 1.45);
-        const overlap = Math.round(sliceH * 0.08);
-        const allBubbles = [];
-        for(let y = 0; y < img.height; y += (sliceH - overlap)){
-          const curH = Math.min(sliceH, img.height - y);
-          if(curH < img.width * 0.25) break;
-          const cv = document.createElement("canvas");
-          const scale = img.width > 1024 ? (1024 / img.width) : 1;
-          cv.width = Math.round(img.width * scale); cv.height = Math.round(curH * scale);
-          cv.getContext("2d").drawImage(img, 0, y, img.width, curH, 0, 0, cv.width, cv.height);
-          const partB64 = cv.toDataURL("image/jpeg", 0.84).split(",")[1];
-          const partBubbles = await analyzeMangaImageB64(partB64);
-          for(const b of partBubbles){
-            const absY = ((y + (b.y / 100) * curH) / img.height) * 100;
-            const absH = ((b.h / 100) * curH / img.height) * 100;
-            const dup = allBubbles.some(ex => Math.abs(ex.x - b.x) < 8 && Math.abs(ex.y - absY) < 2.5);
-            if(!dup) allBubbles.push({...b, y: Math.min(96, absY), h: Math.max(2, absH)});
-          }
-          if(y + curH >= img.height) break;
-        }
-        resolve(allBubbles);
-      }catch{ resolve([]); }
-    };
-    img.src = dataUrl;
-  });
-}
-
 window.__onNativeRetranslateBubble = async (id, orig64, prev64) => {
   try{
     const orig = b64DecodeUtf8(orig64), prev = b64DecodeUtf8(prev64);
@@ -1250,7 +989,7 @@ window.__onNativeRetranslateBubble = async (id, orig64, prev64) => {
   }catch{}
 };
 
-/* ===================== 3. AKILLI KÜTÜPHANE, FORMATLAR & PARÇALI NATIVE AKTARIM ===================== */
+/* ===================== 3. AKILLI KÜTÜPHANE, FORMATLAR & CBZ YAPICI ===================== */
 async function ensurePdfJs(){
   if(window.pdfjsLib) return window.pdfjsLib;
   const loadScript = src => new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
@@ -1484,32 +1223,12 @@ async function importBookFile(file, autoOpen=false){
     chapters = [{title:"Bölüm 1", text:new TextDecoder().decode(buf)}];
   }
   if(!chapters.length) return toast("Dosyada okunabilir içerik bulunamadı");
-  if(cover) cover = await compressCoverDataUrl(cover, 300, 0.76);
   const book = {id:uid(), title, author:"", format:ext.toUpperCase(), status:"reading", isManga, cover, tags:[isManga?"Manga":ext.toUpperCase()], curChap:0, lastRead:Date.now(), scrollMap:{}, chapters};
   await dbPut(book);
   renderLibrary(); haptic("success"); toast(`📚 "${title}" kütüphaneye eklendi!`);
   if(autoOpen){ switchView("library"); openBookReader(book.id); }
 }
 
-// Büyük Dosyalar için Parçalı (Chunked) Native -> WebView Aktarımı
-const nativeChunkBufs = new Map();
-window.__onNativeFileChunkStart = (id, fn64, autoOpen) => {
-  nativeChunkBufs.set(id, {fname: b64DecodeUtf8(fn64), autoOpen: !!autoOpen, parts: []});
-};
-window.__onNativeFileChunk = (id, b64Part) => {
-  const entry = nativeChunkBufs.get(id); if(!entry) return;
-  const bin = atob(b64Part), u8 = new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
-  entry.parts.push(u8);
-};
-window.__onNativeFileChunkEnd = async id => {
-  const entry = nativeChunkBufs.get(id); if(!entry) return;
-  nativeChunkBufs.delete(id);
-  const total = entry.parts.reduce((a,b)=>a+b.length, 0);
-  const merged = new Uint8Array(total);
-  let off = 0; for(const p of entry.parts){ merged.set(p, off); off += p.length; }
-  await importBookFile(new File([merged], entry.fname), entry.autoOpen);
-};
 window.__onNativeFileImport = async (fn64, b64, autoOpen=false) => {
   const fname = b64DecodeUtf8(fn64), bin = atob(b64), u8 = new Uint8Array(bin.length);
   for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
@@ -1537,8 +1256,7 @@ $("#cbzImgsInput")?.addEventListener("change", async e => {
   }
   const chapters = [];
   for(let i=0;i<pages.length;i+=20) chapters.push({title:`Sayfa ${i+1}-${Math.min(pages.length,i+20)}`, images:pages.slice(i,i+20), mangaBubbles:{}, text:""});
-  const cover = pages[0] ? await compressCoverDataUrl(pages[0], 300, 0.76) : "";
-  const book = {id:uid(), title:title.trim(), author:"Özel CBZ", format:"CBZ", status:"reading", isManga:true, cover, tags:["Manga","CBZ"], curChap:0, lastRead:Date.now(), scrollMap:{}, chapters};
+  const book = {id:uid(), title:title.trim(), author:"Özel CBZ", format:"CBZ", status:"reading", isManga:true, cover:pages[0]||"", tags:["Manga","CBZ"], curChap:0, lastRead:Date.now(), scrollMap:{}, chapters};
   await dbPut(book);
   downloadBlob(buildZipBlob(zipFiles, "application/vnd.comicbook+zip"), `${title.trim().replace(/[^\wÇĞİÖŞÜçğıöşü]+/g,"_")}.cbz`);
   renderLibrary(); haptic("success"); toast(`✅ "${title.trim()}" CBZ olarak indirildi ve eklendi!`);
@@ -1555,11 +1273,11 @@ $$("#libStatusBar [data-st]").forEach(c => c.onclick = () => {
 async function renderLibrary(){
   updateDailyGoalUI();
   const grid = $("#bookGrid"), tagBar = $("#libTagBar"); if(!grid) return;
-  const all = (await dbAllMeta()).filter(b=>!b.deletedAt);
+  const all = (await dbAll()).filter(b=>!b.deletedAt);
   const sortMode = $("#libSort")?.value || "recent";
   if(sortMode==="title") all.sort((a,b)=>a.title.localeCompare(b.title,"tr"));
   else if(sortMode==="format") all.sort((a,b)=>(a.format||"").localeCompare(b.format||""));
-  else if(sortMode==="progress") all.sort((a,b)=>(((b.curChap||0)+1)/Math.max(1,b.chapCount||1)) - (((a.curChap||0)+1)/Math.max(1,a.chapCount||1)));
+  else if(sortMode==="progress") all.sort((a,b)=>(((b.curChap||0)+1)/Math.max(1,b.chapters.length)) - (((a.curChap||0)+1)/Math.max(1,a.chapters.length)));
   else all.sort((a,b)=>(b.lastRead||0)-(a.lastRead||0));
 
   const tags = ["Tümü", ...new Set(all.flatMap(b=>b.tags||[]))];
@@ -1576,14 +1294,13 @@ async function renderLibrary(){
   });
   if(!list.length){ grid.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="meta">Bu rafta kitap yok. Yukarıdan EPUB/PDF/MOBI/CBZ ekle veya Web Novel Seri İndirici'yi kullan!</div></div>`; return; }
   grid.innerHTML = list.map(b=>{
-    const totalCh = Math.max(1, b.chapCount || 1);
-    const pct = Math.round((((b.curChap||0)+1)/totalCh)*100);
+    const pct = Math.round((((b.curChap||0)+1)/Math.max(1,b.chapters.length))*100);
     const stIcon = STATUS_ICONS[b.status || "reading"] || "📖";
     return `<div class="book-card" data-open="${b.id}">
-      <div class="book-cov">${b.cover?`<img src="${b.cover}" loading="lazy" decoding="async">`:`<span class="ph">${b.isManga?"🖼️":"📖"}</span>`}<span class="book-badge">${esc(b.format||"KİTAP")}</span><span class="book-status-dot">${stIcon}</span></div>
+      <div class="book-cov">${b.cover?`<img src="${b.cover}" loading="lazy">`:`<span class="ph">${b.isManga?"🖼️":"📖"}</span>`}<span class="book-badge">${esc(b.format||"KİTAP")}</span><span class="book-status-dot">${stIcon}</span></div>
       <div class="book-info">
         <div class="book-title">${esc(b.title)}</div>
-        <div class="book-meta">Bölüm ${(b.curChap||0)+1}/${totalCh} (%${pct})</div>
+        <div class="book-meta">Bölüm ${(b.curChap||0)+1}/${b.chapters.length} (%${pct})</div>
         <div class="book-prog"><div style="width:${pct}%"></div></div>
       </div>
       <div class="book-acts">
@@ -1613,9 +1330,7 @@ $("#libSort")?.addEventListener("change", renderLibrary);
 $("#beCoverFileBtn")?.addEventListener("click", () => $("#beCoverFileInput").click());
 $("#beCoverFileInput")?.addEventListener("change", async e => {
   const f = e.target.files?.[0]; e.target.value=""; if(!f) return;
-  const fr = new FileReader();
-  fr.onload = async () => { $("#beCoverUrl").value = await compressCoverDataUrl(fr.result, 300, 0.78); toast("Kapak seçildi"); };
-  fr.readAsDataURL(f);
+  const fr = new FileReader(); fr.onload = () => { $("#beCoverUrl").value = fr.result; toast("Kapak seçildi"); }; fr.readAsDataURL(f);
 });
 $("#beSaveBtn")?.addEventListener("click", async () => {
   const bk = await dbGet($("#beId").value); if(!bk) return;
@@ -1639,8 +1354,8 @@ $("#editGoalBtn").onclick = async () => {
   if(g && Number(g)>0){ S.dailyGoalMins = Number(g); saveState(); updateDailyGoalUI(); }
 };
 
-/* ===================== 4. TAM EKRAN OKUYUCU (KINDLE SAYFA + PINCH ZOOM + ETA + NOTLAR) ===================== */
-const R = { book:null, chapIdx:0, readTimer:null, pendingSecs:0, autoScrollRaf:null, autoScrollLast:0, prefetchingIdx:-1, ttsSpeaking:false, mangaPageIdx:0, mangaHideBubbles:false, mangaQueueRunning:false, mangaQueuePaused:false, sleepTimerId:null, sleepTickId:null, sleepEndsAt:0, batchStop:false };
+/* ===================== 4. TAM EKRAN OKUYUCU ===================== */
+const R = { book:null, chapIdx:0, readTimer:null, pendingSecs:0, autoScrollRaf:null, autoScrollLast:0, prefetchingIdx:-1, ttsSpeaking:false, mangaPageIdx:0, mangaHideBubbles:false, sleepTimerId:null, sleepTickId:null, sleepEndsAt:0, batchStop:false };
 
 function recordReadingStreak(){
   const today = todayKey();
@@ -1661,10 +1376,8 @@ function applyNightFilter(){
 }
 
 function applyReaderPrefs(){
-  const r = $("#reader"), sc = $("#rScroll"), body = $("#rBody"), p = S.reader;
+  const r = $("#reader"), body = $("#rBody"), p = S.reader;
   r.className = "open" + (p.theme && p.theme!=="night" ? " rt-"+p.theme : "");
-  const isMangaChap = !!(R.book?.chapters?.[R.chapIdx]?.images?.length);
-  sc.classList.toggle("paged-mode", p.pageMode === "paged" && !isMangaChap);
   body.style.fontFamily = p.font || "Georgia,serif";
   body.style.fontSize = (p.size || 18) + "px";
   body.style.lineHeight = p.lh || 1.8;
@@ -1672,7 +1385,6 @@ function applyReaderPrefs(){
   body.style.textAlign = p.align || "left";
   $("#rRuler").classList.toggle("on", !!p.ruler);
   $("#rThemeSel").value = p.theme; $("#rFontSel").value = p.font;
-  $("#rPageModeSel").value = p.pageMode || "scroll";
   $("#rAlignSel").value = p.align || "left"; $("#rWidthSel").value = p.width || "760px";
   $("#rSizeRange").value = p.size; $("#rSizeVal").textContent = p.size;
   $("#rLhRange").value = p.lh; $("#rLhVal").textContent = p.lh;
@@ -1692,76 +1404,12 @@ function applyReaderPrefs(){
   applyNightFilter();
 }
 
-function updateReaderEta(ch){
-  const badge = $("#rEtaBadge"); if(!badge) return;
-  if(!ch || ch.images?.length){ badge.style.display = "none"; return; }
-  const txt = ch.trText || ch.text || "";
-  const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
-  if(words < 40){ badge.style.display = "none"; return; }
-  const minsRead = Math.max(1, (S.stats.totalSecs || 0) / 60);
-  const wpm = (S.stats.totalWords > 400 && minsRead > 2) ? Math.max(100, Math.min(450, Math.round(S.stats.totalWords / minsRead))) : 180;
-  const chapMins = Math.max(1, Math.round(words / wpm));
-  badge.textContent = `⏱ ~${chapMins} dk`;
-  badge.style.display = "inline-flex";
-}
-
-function applyHighlightsSafe(bodyEl, hls){
-  if(!hls.length) return;
-  for(const h of hls){
-    if(!h.text || h.text.length < 2) continue;
-    const walker = document.createTreeWalker(bodyEl, NodeFilter.SHOW_TEXT, null);
-    let n;
-    while((n = walker.nextNode())){
-      if(n.parentElement && n.parentElement.closest(".hl-mark,button,script,style")) continue;
-      const idx = n.nodeValue.indexOf(h.text);
-      if(idx >= 0){
-        const before = n.nodeValue.slice(0, idx), after = n.nodeValue.slice(idx + h.text.length);
-        const span = document.createElement("span");
-        span.className = "hl-mark" + (h.note ? " has-note" : "");
-        span.dataset.hlid = h.id;
-        span.textContent = h.text;
-        const frag = document.createDocumentFragment();
-        if(before) frag.appendChild(document.createTextNode(before));
-        frag.appendChild(span);
-        if(after) frag.appendChild(document.createTextNode(after));
-        n.replaceWith(frag);
-        break;
-      }
-    }
-  }
-  bodyEl.querySelectorAll(".hl-mark[data-hlid]").forEach(el => {
-    el.onclick = async ev => {
-      ev.stopPropagation();
-      const h = S.highlights.find(x => x.id === el.dataset.hlid); if(!h) return;
-      const info = `"${h.text}"` + (h.note ? `\n\n📝 Notun:\n${h.note}` : "\n\n(Bu vurguda henüz not yok)");
-      showInfoSheet("🖍️ Vurgu & Kenar Notu", info, h.text, false, {
-        label: h.note ? "✏️ Notu Düzenle" : "📝 Not Ekle",
-        onClick: async () => {
-          closeModal("infoSheetModal");
-          const nt = await showPromptSheet("📝 Kenar Notu", "Vurgu için notun:", h.note || "");
-          if(nt !== null){ h.note = nt.trim(); saveState(); renderCurrentChapter(); toast("📝 Not kaydedildi"); }
-        }
-      });
-    };
-  });
-}
-
-function applyBionicSafe(bodyEl){
-  if(!S.reader.bionic) return;
-  const walker = document.createTreeWalker(bodyEl, NodeFilter.SHOW_TEXT, null), nodes = [];
-  let n;
-  while((n = walker.nextNode())){
-    if(n.parentElement && n.parentElement.closest("button,script,style,.bionic-b,.chap-theory-card")) continue;
-    if(/[A-Za-zÇĞİÖŞÜçğıöşü]{3,}/.test(n.nodeValue)) nodes.push(n);
-  }
-  for(const tn of nodes){
-    const sp = document.createElement("span");
-    sp.innerHTML = esc(tn.nodeValue).replace(/\b([A-Za-zÇĞİÖŞÜçğıöşü]{3,})\b/g, w => {
-      const k = Math.ceil(w.length * 0.45);
-      return `<b class="bionic-b">${w.slice(0,k)}</b>${w.slice(k)}`;
-    });
-    tn.replaceWith(...sp.childNodes);
-  }
+function toBionicHtml(html){
+  if(!S.reader.bionic) return html;
+  return html.replace(/(>[^<]+<)/g, seg => seg.replace(/\b([A-Za-zÇĞİÖŞÜçğıöşü]{3,})\b/g, w => {
+    const k = Math.ceil(w.length * 0.45);
+    return `<b class="bionic-b">${w.slice(0,k)}</b>${w.slice(k)}`;
+  }));
 }
 
 function isLitRpgParagraph(txt){
@@ -1776,7 +1424,7 @@ async function openBookReader(bookId, chapIdx=null){
   const book = await dbGet(bookId); if(!book) return toast("Kitap bulunamadı");
   R.book = book; R.chapIdx = chapIdx !== null ? chapIdx : (book.curChap || 0);
   if(R.chapIdx >= book.chapters.length) R.chapIdx = 0;
-  R.mangaPageIdx = 0; R.mangaHideBubbles = false; R.mangaQueueRunning = false; R.mangaQueuePaused = false;
+  R.mangaPageIdx = 0; R.mangaHideBubbles = false;
   applyReaderPrefs();
   if(isNative() && window.AndroidBridge.setReaderOpen) window.AndroidBridge.setReaderOpen(true);
   if(isNative() && S.immersiveReader && window.AndroidBridge.setImmersiveMode) window.AndroidBridge.setImmersiveMode(true);
@@ -1793,8 +1441,6 @@ async function openBookReader(bookId, chapIdx=null){
 
 function closeReader(){
   clearInterval(R.readTimer); stopAutoScroll();
-  R.mangaQueuePaused = true; R.mangaQueueRunning = false;
-  if($("#rMangaQueueBtn")) $("#rMangaQueueBtn").style.display = "none";
   if(window.CAI_stopTts) window.CAI_stopTts();
   else if(window.speechSynthesis) speechSynthesis.cancel();
   R.ttsSpeaking = false;
@@ -1810,36 +1456,10 @@ function closeReader(){
 function renderMangaPageCard(ch, idx){
   const cnt = ch.mangaBubbles?.[idx]?.length || 0;
   return `<div class="cbz-page-wrap" data-pidx="${idx}">
-    <img src="${ch.images[idx]}" loading="lazy" decoding="async">
+    <img src="${ch.images[idx]}" loading="lazy">
     <button class="cbz-tr-btn" data-trpage="${idx}">${cnt ? `✅ ${cnt} Baloncuk` : "💬 Çevir"}</button>
     <div class="lib-mb-layer ${R.mangaHideBubbles?"hide-bubbles":""}" id="libMb_${idx}"></div>
   </div>`;
-}
-
-function bindCbzPinchZoom(stage){
-  if(!stage) return;
-  let scale = 1, initDist = 0, initScale = 1, lastTap = 0;
-  stage.addEventListener("touchstart", e => {
-    if(e.touches.length === 2){
-      initDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      initScale = scale;
-    } else if(e.touches.length === 1 && !e.target.closest(".lib-mb,button")){
-      const now = Date.now();
-      if(now - lastTap < 280){
-        scale = scale > 1.05 ? 1 : 1.75;
-        stage.style.transform = scale === 1 ? "" : `scale(${scale.toFixed(2)})`;
-      }
-      lastTap = now;
-    }
-  }, {passive:true});
-  stage.addEventListener("touchmove", e => {
-    if(e.touches.length === 2 && initDist > 0){
-      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      scale = Math.max(1, Math.min(3.0, initScale * (d / initDist)));
-      stage.style.transform = scale <= 1.02 ? "" : `scale(${scale.toFixed(2)})`;
-    }
-  }, {passive:true});
-  stage.addEventListener("touchend", () => { initDist = 0; }, {passive:true});
 }
 
 function renderCurrentChapter(jumpParaIdx=null){
@@ -1854,15 +1474,13 @@ function renderCurrentChapter(jumpParaIdx=null){
     saveState();
   }
   dbPut(book);
-  applyReaderPrefs();
   $("#rBookTitle").textContent = book.title;
   $("#rChapMeta").textContent = `${ch.title || ("Bölüm "+(R.chapIdx+1))} (${R.chapIdx+1}/${book.chapters.length})`;
-  updateReaderEta(ch);
   const body = $("#rBody");
   $("#rPrefetchBadge").style.display = (book.chapters[R.chapIdx+1]?.trText) ? "inline-flex" : "none";
 
   if(ch.images && ch.images.length){
-    $("#rTransBtn").textContent = R.mangaQueueRunning ? "⏳ Kuyruk…" : "💬 Sayfaları Çevir";
+    $("#rTransBtn").textContent = "💬 Sayfaları Çevir";
     const pagedMode = S.mangaStyle.dir === "rtl" || S.mangaStyle.dir === "ltr";
     const isLandscapeDual = S.mangaStyle.dualPage && window.innerWidth > window.innerHeight && ch.images.length > 1;
     const toggleHtml = `<button class="btn small ${R.mangaHideBubbles?"warn":"ok"}" id="cbzToggleBubblesBtn">${R.mangaHideBubbles?"👁️ Çeviriyi Göster":"👁️ Orijinale Bak"}</button>`;
@@ -1880,17 +1498,16 @@ function renderCurrentChapter(jumpParaIdx=null){
           ${toggleHtml}
           <button class="btn small" id="cbzNextPg">${S.mangaStyle.dir==="rtl"?"Geri ▶":"Sonraki ▶"}</button>
         </div>
-        <div class="cbz-zoom-stage ${isLandscapeDual?"cbz-dual-wrap":""}" id="cbzZoomStage">${idxs.map(i => renderMangaPageCard(ch, i)).join("")}</div>`;
+        <div class="${isLandscapeDual?"cbz-dual-wrap":""}">${idxs.map(i => renderMangaPageCard(ch, i)).join("")}</div>`;
       idxs.forEach(i => { if(ch.mangaBubbles?.[i]?.length) renderLocalMangaBubbles(i, ch.mangaBubbles[i]); });
       $("#cbzPrevPg").onclick = () => { R.mangaPageIdx += (S.mangaStyle.dir==="rtl" ? step : -step); renderCurrentChapter(); };
       $("#cbzNextPg").onclick = () => { R.mangaPageIdx += (S.mangaStyle.dir==="rtl" ? -step : step); renderCurrentChapter(); };
       if(S.reader.prefetch) prefetchNextMangaPages(R.mangaPageIdx);
     } else {
-      body.innerHTML = `<div class="cbz-nav-bar"><span class="item-title">${esc(ch.title)}</span>${toggleHtml}</div>
-        <div class="cbz-zoom-stage" id="cbzZoomStage">${ch.images.map((_,idx)=>renderMangaPageCard(ch, idx)).join("")}</div>`;
+      body.innerHTML = `<div class="cbz-nav-bar"><span class="item-title">${esc(ch.title)}</span>${toggleHtml}</div>` +
+        ch.images.map((_,idx)=>renderMangaPageCard(ch, idx)).join("");
       ch.images.forEach((_,idx)=>{ if(ch.mangaBubbles?.[idx]?.length) renderLocalMangaBubbles(idx, ch.mangaBubbles[idx]); });
     }
-    bindCbzPinchZoom($("#cbzZoomStage"));
     $("#cbzToggleBubblesBtn").onclick = () => {
       R.mangaHideBubbles = !R.mangaHideBubbles;
       $$(".lib-mb-layer").forEach(l => l.classList.toggle("hide-bubbles", R.mangaHideBubbles));
@@ -1916,17 +1533,16 @@ function renderCurrentChapter(jumpParaIdx=null){
       const paras = (vm === "orig" || !ch.trText) ? origParas : trParas;
       html += paras.map((p,i)=>`<p data-pi="${i}"${isLitRpgParagraph(p)?' class="litrpg-box"':""}>${esc(p)}</p>`).join("");
     }
+    const hls = S.highlights.filter(h=>h.bookId===book.id && h.chapIdx===R.chapIdx);
+    hls.forEach(h=>{ if(h.text.length>2) html = html.replace(esc(h.text), `<span class="hl-mark">${esc(h.text)}</span>`); });
+    html = toBionicHtml(html);
+
     html += `<div class="chap-theory-card">
       <div class="meta" style="margin-bottom:7px">Bölüm sonuna geldin! İpuçları ve spoiler'sız teoriler ister misin?</div>
       <button class="btn small pink" id="rChapTheoryBtn">🔮 Bölüm Analizi & 3 Teori Üret</button>
     </div>`;
 
     body.innerHTML = html;
-    // Önce diyalog, sonra güvenli vurgular, en son Bionic (çakışmasız sıra!)
-    if(window.CAI_colorizeDialogues) window.CAI_colorizeDialogues();
-    const hls = S.highlights.filter(h=>h.bookId===book.id && h.chapIdx===R.chapIdx);
-    applyHighlightsSafe(body, hls);
-    applyBionicSafe(body);
     bindParaLongPress();
     $("#rChapTheoryBtn").onclick = generateChapterTheory;
   }
@@ -1938,13 +1554,8 @@ function renderCurrentChapter(jumpParaIdx=null){
       if(pEl){ pEl.scrollIntoView({behavior:"smooth", block:"center"}); pEl.classList.add("tts-active"); setTimeout(()=>pEl.classList.remove("tts-active"), 2200); return; }
     }
     const savedPct = book.scrollMap?.[R.chapIdx] || 0;
-    if(scEl.classList.contains("paged-mode")){
-      const maxX = Math.max(1, scEl.scrollWidth - scEl.clientWidth);
-      scEl.scrollLeft = savedPct > 0 ? (savedPct / 100) * maxX : 0;
-    } else {
-      const maxY = Math.max(1, scEl.scrollHeight - scEl.clientHeight);
-      scEl.scrollTop = savedPct > 0 ? (savedPct / 100) * maxY : 0;
-    }
+    const max = Math.max(1, scEl.scrollHeight - scEl.clientHeight);
+    scEl.scrollTop = savedPct > 0 ? (savedPct / 100) * max : 0;
     $("#rProgFill").style.width = savedPct + "%";
     $("#rJumpSlider").value = savedPct;
     $("#rPctTxt").textContent = savedPct + "%";
@@ -1979,7 +1590,7 @@ function bindParaLongPress(){
         haptic("medium"); toast("🔄 Paragraf yeniden çevriliyor…"); p.style.opacity = "0.5";
         try{
           const out = await callAI({task:"text", stream:false, messages:[
-            {role:"system", content:buildSystemPrompt(R.book.id, "", R.book)+"\nBu paragrafı daha doğal ve akıcı şekilde yeniden çevir. Sadece çeviriyi yaz."},
+            {role:"system", content:buildSystemPrompt(R.book.id)+"\nBu paragrafı daha doğal ve akıcı şekilde yeniden çevir. Sadece çeviriyi yaz."},
             {role:"user", content:src}
           ]});
           trParas[idx] = out.trim();
@@ -2001,15 +1612,14 @@ function renderLocalMangaBubbles(pageIdx, bubbles){
   const alpha = S.mangaStyle.alpha ?? 1.0;
   const tagTxt = langShort(S.tgtLang);
   layer.innerHTML = bubbles.map((b,bi)=>{
-    const padX = b._customPos ? b.x : Math.max(0, b.x - 1.5);
-    const padY = b._customPos ? b.y : Math.max(0, b.y - 1.2);
-    const padW = Math.min(98 - padX, Math.max(18, b.w + (b._customPos ? 0 : 3.5)));
-    const padH = Math.max(5.5, b.h + (b._customPos ? 0 : 2.2));
+    const padX = Math.max(0, b.x - 1.5), padY = Math.max(0, b.y - 1.2);
+    const padW = Math.min(98 - padX, Math.max(18, b.w + 3.5));
+    const padH = Math.max(6.5, b.h + 2.5);
     const cls = !b.translated ? "mb-untranslated" : (b.type==="narration" ? "mb-dark" : b.type==="sfx" ? "mb-sfx" : b.type==="thought" ? "mb-thought" : "");
     const len = Math.max(6, (b.tr||"").length);
     const baseFs = Math.max(11.5, Math.min(16.5, (len > 48 ? 11.5 : len > 28 ? 12.5 : 14) * (S.mangaStyle.scale||1)));
     const badge = b.translated ? tagTxt : "ORİJ";
-    return `<div class="lib-mb ${cls}" data-bi="${bi}" style="left:${padX.toFixed(2)}%;top:${padY.toFixed(2)}%;width:${padW.toFixed(2)}%;min-height:${padH.toFixed(2)}%;font-size:${baseFs.toFixed(1)}px;font-family:${S.mangaStyle.font||"sans-serif"};border-color:${b.translated?(S.mangaStyle.border||"#8b5cf6"):"#f59e0b"};opacity:${alpha}">
+    return `<div class="lib-mb ${cls}" data-bi="${bi}" style="left:${padX}%;top:${padY}%;width:${padW}%;min-height:${padH}%;font-size:${baseFs.toFixed(1)}px;font-family:${S.mangaStyle.font||"sans-serif"};border-color:${b.translated?(S.mangaStyle.border||"#8b5cf6"):"#f59e0b"};opacity:${alpha}">
       <span class="lmb-t">${esc(b.tr)}</span>
       <span class="lib-mb-tag">${esc(badge)}</span>
       <button class="lib-mb-x" title="Gizle">✕</button>
@@ -2022,35 +1632,22 @@ function renderLocalMangaBubbles(pageIdx, bubbles){
     xBtn.onclick = ev => { ev.stopPropagation(); el.remove(); };
     let sx=0, sy=0, ox=0, oy=0, dragged=false, holdT=null, lastTap=0;
     el.addEventListener("touchstart", ev => {
-      if(ev.target === xBtn || ev.touches.length > 1) return;
+      if(ev.target === xBtn) return;
       const t = ev.touches[0]; sx=t.clientX; sy=t.clientY;
       ox = el.offsetLeft; oy = el.offsetTop; dragged = false;
       holdT = setTimeout(() => { if(!dragged) el.style.opacity = "0.08"; }, 240);
     }, {passive:true});
     el.addEventListener("touchmove", ev => {
-      if(ev.target === xBtn || ev.touches.length > 1) return;
+      if(ev.target === xBtn) return;
       const t = ev.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if(Math.abs(dx)>6 || Math.abs(dy)>6){
         dragged = true; clearTimeout(holdT); el.style.opacity = String(alpha);
-        const lw = Math.max(1, layer.clientWidth), lh = Math.max(1, layer.clientHeight);
-        const nxPct = Math.max(0, Math.min(92, ((ox + dx) / lw) * 100));
-        const nyPct = Math.max(0, Math.min(94, ((oy + dy) / lh) * 100));
-        el.style.left = nxPct.toFixed(2) + "%"; el.style.top = nyPct.toFixed(2) + "%";
+        el.style.left = (ox + dx) + "px"; el.style.top = (oy + dy) + "px";
       }
     }, {passive:true});
     el.addEventListener("touchend", async ev => {
       clearTimeout(holdT); el.style.opacity = String(alpha);
-      if(dragged){
-        const ch = R.book?.chapters?.[R.chapIdx];
-        if(ch?.mangaBubbles?.[pageIdx]?.[bi]){
-          ch.mangaBubbles[pageIdx][bi].x = parseFloat(el.style.left) || 0;
-          ch.mangaBubbles[pageIdx][bi].y = parseFloat(el.style.top) || 0;
-          ch.mangaBubbles[pageIdx][bi]._customPos = true;
-          dbPut(R.book);
-        }
-        return;
-      }
-      if(ev.target !== xBtn){
+      if(!dragged && ev.target !== xBtn){
         const now = Date.now();
         if(now - lastTap < 320){
           const sp = el.querySelector(".lmb-t");
@@ -2086,7 +1683,8 @@ async function translateLocalMangaPage(pageIdx, silent=false){
   const btn = $(`[data-trpage="${pageIdx}"]`);
   if(btn && !silent) btn.textContent = "⏳ Çevriliyor…";
   try{
-    const bubbles = await analyzeMangaDataUrlSmart(ch.images[pageIdx]);
+    const b64 = ch.images[pageIdx].split(",")[1];
+    const bubbles = await analyzeMangaImageB64(b64);
     if(!ch.mangaBubbles) ch.mangaBubbles = {};
     ch.mangaBubbles[pageIdx] = bubbles;
     await dbPut(R.book);
@@ -2108,14 +1706,14 @@ async function translateChapterAt(idx, silent=false){
     const chunks = splitChunks(ch.text || "", S.chunkSize);
     let out = "";
     for(const ck of chunks){
-      const hit = await tmLookup(ck, S.tgtLang, book.id);
+      const hit = await tmLookup(ck, S.tgtLang);
       let part = hit;
       if(!part){
         part = await callAI({task:"text", stream:false, messages:[
-          {role:"system",content:buildSystemPrompt(book.id, prevTail, book)},
+          {role:"system",content:buildSystemPrompt(book.id, prevTail)},
           {role:"user",content:ck}
         ]});
-        tmStore(ck, part, S.tgtLang, book.id);
+        tmStore(ck, part, S.tgtLang);
       }
       out = out ? out + "\n\n" + part : part;
       prevTail = getLastSentences(part, 3);
@@ -2126,76 +1724,16 @@ async function translateChapterAt(idx, silent=false){
   }catch(e){ if(!silent){ if(btn) btn.textContent="🌐 Çevir"; toast("Çeviri hatası: "+e.message); } }
 }
 
-$("#rMangaQueueBtn")?.addEventListener("click", () => {
-  R.mangaQueuePaused = !R.mangaQueuePaused;
-  $("#rMangaQueueBtn").textContent = R.mangaQueuePaused ? "▶ Devam Et" : "⏸️ Duraklat";
-  if(!R.mangaQueuePaused && !R.mangaQueueRunning) runMangaChapterQueue();
-});
-
-async function runMangaChapterQueue(){
-  const ch = R.book?.chapters?.[R.chapIdx]; if(!ch?.images?.length) return;
-  R.mangaQueueRunning = true; R.mangaQueuePaused = false;
-  const qBtn = $("#rMangaQueueBtn");
-  if(qBtn){ qBtn.style.display = "inline-flex"; qBtn.textContent = "⏸️ Duraklat"; }
-  $("#rTransBtn").textContent = "⏳ Kuyruk…";
-  let done = 0;
-  for(let i=0;i<ch.images.length;i++){
-    if(R.mangaQueuePaused || !$("#reader").classList.contains("open")) break;
-    if(!ch.mangaBubbles?.[i]?.length){
-      if(qBtn) qBtn.textContent = `⏸️ ${i+1}/${ch.images.length}`;
-      await translateLocalMangaPage(i, false);
-      done++;
-    }
-  }
-  R.mangaQueueRunning = false;
-  if(!R.mangaQueuePaused){
-    if(qBtn) qBtn.style.display = "none";
-    $("#rTransBtn").textContent = "✅ Çevrildi";
-    toast(`✅ Manga kuyruğu tamamlandı (${done} yeni sayfa)!`);
-  } else {
-    $("#rTransBtn").textContent = "💬 Devam Et";
-    toast("⏸️ Manga çeviri kuyruğu duraklatıldı");
-  }
-}
-
 $("#rTransBtn").onclick = async () => {
   const ch = R.book?.chapters?.[R.chapIdx]; if(!ch) return;
   if(ch.images?.length){
-    if(R.mangaQueueRunning){ R.mangaQueuePaused = true; return; }
-    runMangaChapterQueue();
+    toast("Bu bölümdeki tüm manga sayfaları sırayla çevriliyor…");
+    for(let i=0;i<ch.images.length;i++) if(!ch.mangaBubbles?.[i]?.length) await translateLocalMangaPage(i);
     return;
   }
-  if(ch.trText){
-    const ok = await showConfirmSheet("🔄 Yeniden Çevir", "Bu bölüm zaten çevrilmiş. Mevcut çevirinin üzerine yeniden çevrilsin mi?");
-    if(!ok) return;
-  }
+  if(ch.trText && !confirm("Bu bölüm zaten çevrilmiş. Yeniden çevrilsin mi?")) return;
   await translateChapterAt(R.chapIdx, false);
 };
-
-// Bölüm Öncesi Hızlı Terim Keşfi (Pre-Flight Glossary)
-$("#rPreflightGlossBtn")?.addEventListener("click", async () => {
-  const ch = R.book?.chapters?.[R.chapIdx]; if(!ch) return;
-  const txt = (ch.text || "").slice(0, 6000);
-  if(txt.length < 40) return toast("Bu bölümde taranacak orijinal metin yok");
-  closeModal("rSetModal"); toast("✨ Yeni özel isimler ve yetenekler taranıyor…");
-  try{
-    const existing = S.glossary.filter(g=>!g.bookId||g.bookId==="global"||g.bookId===R.book.id).map(g=>g.src).join(", ");
-    const raw = await callAI({task:"chat", stream:false, temperature:0.1, messages:[
-      {role:"system", content:`Verilen bölüm metninde geçen özel isimleri, yerleri, yetenekleri ve sistem terimlerini çıkar ve ${langName(S.tgtLang)} karşılık öner. Şu listedekileri tekrar etme: [${existing.slice(0,1200)}]. SADECE JSON dizisi dön: [{"src":"Orijinal","tgt":"Türkçe"}].`},
-      {role:"user", content:txt}
-    ]});
-    const s = raw.indexOf("["), e = raw.lastIndexOf("]");
-    const arr = (s>=0 && e>s) ? JSON.parse(raw.slice(s, e+1)) : [];
-    let added = 0;
-    arr.forEach(x => {
-      if(x.src && x.tgt && !S.glossary.some(g => g.src.toLowerCase()===x.src.toLowerCase() && g.bookId===R.book.id)){
-        S.glossary.unshift({id:uid(), src:x.src.trim(), tgt:x.tgt.trim(), bookId:R.book.id}); added++;
-      }
-    });
-    saveState();
-    toast(added ? `✨ ${added} yeni terim kitap sözlüğüne kilitlendi!` : "Yeni terim bulunamadı, sözlük güncel.");
-  }catch(e){ toast("Ön tarama hatası: "+e.message); }
-});
 
 $("#rDriftBtn")?.addEventListener("click", async () => {
   if(!R.book) return;
@@ -2273,93 +1811,85 @@ $("#rViewModeBtn").onclick = () => {
   S.reader.viewMode = nxt; saveState(); applyReaderPrefs(); renderCurrentChapter(); toast(names[nxt]);
 };
 
-// 120Hz rAF Throttled Scroll Handler
-let scrollSaveTimer = null, scrollRafPending = false;
-$("#rScroll").addEventListener("scroll", () => {
-  if(scrollRafPending) return;
-  scrollRafPending = true;
-  requestAnimationFrame(() => {
-    scrollRafPending = false;
-    const el = $("#rScroll");
-    let pct = 0;
-    if(el.classList.contains("paged-mode")){
-      const maxX = Math.max(1, el.scrollWidth - el.clientWidth);
-      pct = Math.min(100, Math.round((el.scrollLeft / maxX) * 100));
-    } else {
-      const maxY = Math.max(1, el.scrollHeight - el.clientHeight);
-      pct = Math.min(100, Math.round((el.scrollTop / maxY) * 100));
-    }
-    $("#rProgFill").style.width = pct + "%";
-    $("#rJumpSlider").value = pct;
-    $("#rPctTxt").textContent = pct + "%";
+let scrollSaveTimer = null, isScrollTicking = false, cachedMaxScroll = 0;
+function updateMaxScroll() {
+  const el = $("#rScroll");
+  if(el) cachedMaxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+}
+window.CAI_updateMaxScroll = updateMaxScroll;
 
-    clearTimeout(scrollSaveTimer);
-    scrollSaveTimer = setTimeout(() => {
-      if(R.book){
+$("#rScroll").addEventListener("scroll", () => {
+  if(!isScrollTicking) {
+    requestAnimationFrame(() => {
+      const el = $("#rScroll");
+      if(el) {
+        if(!cachedMaxScroll || cachedMaxScroll <= 1) cachedMaxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
+        const pct = Math.min(100, Math.round((el.scrollTop / cachedMaxScroll) * 100));
+        $("#rProgFill").style.width = pct + "%";
+        $("#rJumpSlider").value = pct;
+        $("#rPctTxt").textContent = pct + "%";
+
+        if(S.reader.prefetch && pct >= 60 && R.book && R.chapIdx + 1 < R.book.chapters.length){
+          const nxt = R.book.chapters[R.chapIdx + 1];
+          if(nxt && !nxt.trText && !nxt.images?.length && R.prefetchingIdx !== R.chapIdx + 1){
+            R.prefetchingIdx = R.chapIdx + 1;
+            translateChapterAt(R.chapIdx + 1, true).finally(()=>{ if(R.prefetchingIdx === R.chapIdx + 1) R.prefetchingIdx = -1; });
+          }
+        }
+      }
+      isScrollTicking = false;
+    });
+    isScrollTicking = true;
+  }
+
+  clearTimeout(scrollSaveTimer);
+  scrollSaveTimer = setTimeout(() => {
+    if(R.book){
+      const el = $("#rScroll");
+      if(el){
+        const max = cachedMaxScroll || Math.max(1, el.scrollHeight - el.clientHeight);
+        const pct = Math.min(100, Math.round((el.scrollTop / max) * 100));
         if(!R.book.scrollMap) R.book.scrollMap = {};
         R.book.scrollMap[R.chapIdx] = pct;
         dbPut(R.book);
       }
-    }, 500);
-
-    if(S.reader.prefetch && pct >= 60 && R.book && R.chapIdx + 1 < R.book.chapters.length){
-      const nxt = R.book.chapters[R.chapIdx + 1];
-      if(nxt && !nxt.trText && !nxt.images?.length && R.prefetchingIdx !== R.chapIdx + 1){
-        R.prefetchingIdx = R.chapIdx + 1;
-        translateChapterAt(R.chapIdx + 1, true).finally(()=>{ if(R.prefetchingIdx === R.chapIdx + 1) R.prefetchingIdx = -1; });
-      }
     }
-  });
+  }, 500);
 }, {passive:true});
 
 $("#rJumpSlider").oninput = e => {
-  const el = $("#rScroll"), val = Number(e.target.value) / 100;
-  if(el.classList.contains("paged-mode")) el.scrollLeft = val * Math.max(1, el.scrollWidth - el.clientWidth);
-  else el.scrollTop = val * Math.max(1, el.scrollHeight - el.clientHeight);
+  const el = $("#rScroll"), max = Math.max(1, el.scrollHeight - el.clientHeight);
+  el.scrollTop = (Number(e.target.value)/100) * max;
 };
 
-// Android 13 Geri Hareketiyle Çakışmayan Parlaklık Kaydırması (28px - 74px dikey kilitli bölge)
-let brStartX=0, brStartY=0, brActive=false, brLocked=false, brMoved=false, curBright=0.5, brightTimer=null;
+let brStartY=0, brActive=false, brMoved=false, curBright=0.5, brightTimer=null;
 $("#rScroll").addEventListener("touchstart", e => {
-  brMoved = false; brLocked = false;
-  if(e.touches.length===1 && e.touches[0].clientX >= 28 && e.touches[0].clientX < 74){
-    brActive=true; brStartX=e.touches[0].clientX; brStartY=e.touches[0].clientY;
-  } else brActive=false;
+  brMoved = false;
+  if(e.touches.length===1 && e.touches[0].clientX < 38){ brActive=true; brStartY=e.touches[0].clientY; }
+  else brActive=false;
 }, {passive:true});
 $("#rScroll").addEventListener("touchmove", e => {
-  if(!brActive || e.touches.length !== 1) return;
-  const dx = Math.abs(e.touches[0].clientX - brStartX);
+  if(!brActive) return;
   const dy = brStartY - e.touches[0].clientY;
-  if(!brLocked){
-    if(dx > Math.abs(dy) * 1.1 && dx > 8){ brActive = false; return; }
-    if(Math.abs(dy) > 10) brLocked = true; else return;
-  }
-  brMoved = true; brStartY = e.touches[0].clientY;
+  if(Math.abs(dy) > 4) brMoved = true;
+  brStartY = e.touches[0].clientY;
   curBright = Math.max(0.05, Math.min(1.0, curBright + dy / 320));
   if(isNative() && window.AndroidBridge.setBrightness) window.AndroidBridge.setBrightness(curBright);
   const hud = $("#rBrightHud"); hud.textContent = `☀️ %${Math.round(curBright*100)}`; hud.style.display="block";
   clearTimeout(brightTimer); brightTimer = setTimeout(()=>hud.style.display="none", 900);
 }, {passive:true});
-
 $("#rScroll").addEventListener("click", e => {
   if(brMoved){ brMoved = false; return; }
-  if(window.getSelection()?.toString().trim() || e.target.closest("button,.lib-mb,.cbz-nav-bar,.chap-theory-card,.hl-mark")) return;
+  if(window.getSelection()?.toString().trim() || e.target.closest("button,.lib-mb,.cbz-nav-bar,.chap-theory-card")) return;
   const w = window.innerWidth, x = e.clientX, el = $("#rScroll");
   if(x > w*0.28 && x < w*0.72) $("#reader").classList.toggle("bars-hidden");
-  else if(el.classList.contains("paged-mode")){
-    const step = el.clientWidth;
-    if(x >= w*0.72) el.scrollBy({left: step, behavior:"smooth"});
-    else el.scrollBy({left: -step, behavior:"smooth"});
-  } else {
-    if(x >= w*0.72) el.scrollBy({top: el.clientHeight*0.82, behavior:"smooth"});
-    else el.scrollBy({top: -el.clientHeight*0.82, behavior:"smooth"});
-  }
+  else if(x >= w*0.72) el.scrollBy({top: el.clientHeight*0.82, behavior:"smooth"});
+  else el.scrollBy({top: -el.clientHeight*0.82, behavior:"smooth"});
 });
 
 window.__onVolumeKey = dir => {
   const el = $("#rScroll"); if(!el) return;
-  if(el.classList.contains("paged-mode")) el.scrollBy({left: dir==="down" ? el.clientWidth : -el.clientWidth, behavior:"smooth"});
-  else el.scrollBy({top: dir==="down" ? el.clientHeight*0.82 : -el.clientHeight*0.82, behavior:"smooth"});
+  el.scrollBy({top: dir==="down" ? el.clientHeight*0.82 : -el.clientHeight*0.82, behavior:"smooth"});
 };
 
 $("#rSearchBtn").onclick = () => { $("#rSearchBar").classList.toggle("open"); $("#rSearchInput").focus(); };
@@ -2400,7 +1930,6 @@ function stopAutoScroll(){
 }
 $("#rAutoScrollBtn").onclick = () => {
   if(R.autoScrollRaf){ stopAutoScroll(); return; }
-  if($("#rScroll").classList.contains("paged-mode")) return toast("Oto-kaydırma dikey okuma modunda çalışır");
   $("#rAutoScrollBtn").classList.add("primary");
   R.autoScrollLast = performance.now();
   const step = now => {
@@ -2471,24 +2000,9 @@ $("#selWhoBtn").onclick = async () => {
 };
 $("#selHlBtn").onclick = () => {
   if(!R.book || !curReaderSel) return;
-  S.highlights.unshift({id:uid(), bookId:R.book.id, bookTitle:R.book.title, chapIdx:R.chapIdx, text:curReaderSel, note:"", ts:Date.now()});
+  S.highlights.unshift({id:uid(), bookId:R.book.id, bookTitle:R.book.title, chapIdx:R.chapIdx, text:curReaderSel, ts:Date.now()});
   saveState(); renderCurrentChapter(); haptic("light"); toast("🖍️ Vurgulandı!");
 };
-$("#selNoteBtn")?.addEventListener("click", async () => {
-  if(!R.book || !curReaderSel) return;
-  const note = await showPromptSheet("📝 Kenar Notu Ekle", `"${curReaderSel.slice(0,55)}..." için notun:`, "");
-  if(note === null) return;
-  S.highlights.unshift({id:uid(), bookId:R.book.id, bookTitle:R.book.title, chapIdx:R.chapIdx, text:curReaderSel, note:note.trim(), ts:Date.now()});
-  saveState(); renderCurrentChapter(); haptic("light"); toast("📝 Vurgu ve kenar notu kaydedildi!");
-});
-$("#rExportNotesBtn")?.addEventListener("click", () => {
-  if(!R.book) return;
-  const hls = S.highlights.filter(h => h.bookId === R.book.id);
-  if(!hls.length) return toast("Bu kitapta dışa aktarılacak vurgu/not yok");
-  const md = `# ${R.book.title} — Vurgular & Kenar Notları\n\n` + hls.map((h,i) => `### ${i+1}. Bölüm ${h.chapIdx+1}\n> ${h.text}\n${h.note ? `\n**📝 Not:** ${h.note}\n` : ""}`).join("\n---\n\n");
-  downloadBlob(new Blob([md], {type:"text/markdown"}), `${R.book.title.replace(/[^\wÇĞİÖŞÜçğıöşü]+/g,"_").slice(0,40)}-notlar.md`);
-  toast("📝 Notlar Markdown olarak indirildi!");
-});
 $("#selGlossBtn").onclick = async () => {
   const tr = await showPromptSheet("📖 Kitap Sözlüğüne Ekle", `"${curReaderSel}" için Türkçe karşılık:`, "");
   if(tr && tr.trim()){ S.glossary.unshift({id:uid(), src:curReaderSel, tgt:tr.trim(), bookId:R.book?.id||"global"}); saveState(); toast("📖 Kitap sözlüğüne eklendi!"); }
@@ -2513,7 +2027,6 @@ $("#selQuoteBtn").onclick = () => {
 $("#quoteDlBtn").onclick = () => { $("#quoteCanvas").toBlob(b => downloadBlob(b, `alinti-${Date.now()}.png`), "image/png"); };
 
 $("#rThemeSel").onchange = e => { S.reader.theme=e.target.value; saveState(); applyReaderPrefs(); };
-$("#rPageModeSel").onchange = e => { S.reader.pageMode=e.target.value; saveState(); applyReaderPrefs(); renderCurrentChapter(); };
 $("#rFontSel").onchange = e => { S.reader.font=e.target.value; saveState(); applyReaderPrefs(); };
 $("#rAlignSel").onchange = e => { S.reader.align=e.target.value; saveState(); applyReaderPrefs(); };
 $("#rWidthSel").onchange = e => { S.reader.width=e.target.value; saveState(); applyReaderPrefs(); };
@@ -2562,10 +2075,10 @@ $("#rSleepBtn").onclick = async () => {
 };
 $("#rExportEpubBtn").onclick = () => { if(R.book) exportBookAsEpub(R.book); };
 
-/* ===================== 5. STÜDYO (SÖZLÜK + PROMPT + ONORİFİK + WRAPPED PNG) ===================== */
+/* ===================== 5. STÜDYO (SÖZLÜK + PROMPT + ONORİFİK + WRAPPED) ===================== */
 async function renderGlossary(){
   const sel = $("#glossBookSel"); if(!sel) return;
-  const books = (await dbAllMeta()).filter(b=>!b.deletedAt);
+  const books = (await dbAll()).filter(b=>!b.deletedAt);
   const curVal = sel.value || "global";
   sel.innerHTML = `<option value="global">🌍 Genel Sözlük (Tüm Kitaplar)</option>` + books.map(b=>`<option value="${b.id}">📖 ${esc(b.title)}</option>`).join("");
   sel.value = curVal;
@@ -2647,39 +2160,6 @@ function renderWrapped(){
   hm.innerHTML = cells;
 }
 
-// Paylaşılabilir Aylık Okuma Wrapped PNG Kartı
-$("#wrappedCardBtn")?.addEventListener("click", async () => {
-  const cv = $("#wrappedCanvas"), ctx = cv.getContext("2d");
-  const books = (await dbAllMeta()).filter(b => !b.deletedAt);
-  const mins = Math.round((S.stats.totalSecs||0)/60);
-  const words = (S.stats.totalWords||0).toLocaleString("tr");
-  const streak = S.stats.streak || 0;
-  const g = ctx.createLinearGradient(0,0,900,620); g.addColorStop(0,"#090414"); g.addColorStop(0.55,"#1a0b33"); g.addColorStop(1,"#2d0d47");
-  ctx.fillStyle = g; ctx.fillRect(0,0,900,620);
-  ctx.strokeStyle = "#a855f7"; ctx.lineWidth = 4; ctx.strokeRect(24,24,852,572);
-  ctx.fillStyle = "#e879f9"; ctx.font = "bold 22px system-ui,sans-serif"; ctx.fillText("ÇEVİRMEN AI • OKUMA WRAPPED", 58, 84);
-  ctx.fillStyle = "#ffffff"; ctx.font = "bold 46px system-ui,sans-serif"; ctx.fillText(new Date().toLocaleDateString("tr",{month:"long",year:"numeric"}).toUpperCase(), 58, 142);
-
-  const cards = [
-    ["⏱ TOPLAM OKUMA", `${mins} dk`],
-    ["🔥 GÜNLÜK SERİ", `${streak} gün`],
-    ["📖 OKUNAN KELİME", words],
-    ["📚 KÜTÜPHANE", `${books.length} eser`]
-  ];
-  cards.forEach(([lbl, val], i) => {
-    const x = 58 + (i%2)*400, y = 185 + Math.floor(i/2)*145;
-    ctx.fillStyle = "rgba(139,92,246,0.16)"; ctx.fillRect(x, y, 370, 120);
-    ctx.strokeStyle = "rgba(196,181,253,0.35)"; ctx.lineWidth = 2; ctx.strokeRect(x, y, 370, 120);
-    ctx.fillStyle = "#c4b5fd"; ctx.font = "bold 17px system-ui,sans-serif"; ctx.fillText(lbl, x+22, y+40);
-    ctx.fillStyle = "#ffffff"; ctx.font = "bold 38px system-ui,sans-serif"; ctx.fillText(val, x+22, y+92);
-  });
-  const topBook = books.sort((a,b)=>(b.lastRead||0)-(a.lastRead||0))[0];
-  ctx.fillStyle = "#9589ae"; ctx.font = "20px system-ui,sans-serif";
-  ctx.fillText(topBook ? `Son Okunan: ${topBook.title.slice(0,48)}` : "Okuma yolculuğun yeni başlıyor!", 58, 540);
-  openModal("wrappedModal");
-});
-$("#wrappedDlBtn")?.addEventListener("click", () => { $("#wrappedCanvas").toBlob(b => downloadBlob(b, `cevirmen-wrapped-${todayKey()}.png`), "image/png"); });
-
 /* ===================== 6. AYARLAR, BÜTÇE, TM CACHE, GIST & YEDEKLEME ===================== */
 async function renderSettingsUI(){
   const ps = $("#apiProfileSel");
@@ -2706,8 +2186,6 @@ async function renderSettingsUI(){
   $("#setSlidingCtx").checked = S.slidingContext !== false;
   $("#setTmCache").checked = S.tmEnabled !== false;
   $("#tmStatTxt").textContent = `TM Önbellek: ${await tmCount()} kayıt`;
-  $("#setNativeTts").checked = S.nativeTts !== false;
-  $("#setBioLock").checked = !!S.bioLock;
   $("#setStream").checked = !!S.stream; $("#setTn").checked = !!S.tnEnabled;
   $("#setKeepScreen").checked = !!S.keepScreen; $("#setImmersive").checked = !!S.immersiveReader;
   $("#setClipWatch").checked = !!S.clipWatch; $("#setAutoWatch").checked = !!S.autoWatch;
@@ -2764,8 +2242,6 @@ $("#setPriceOut").onchange = e => { S.priceOut=Number(e.target.value)||0; saveSt
 $("#setSlidingCtx").onchange = e => { S.slidingContext=e.target.checked; saveState(); };
 $("#setTmCache").onchange = e => { S.tmEnabled=e.target.checked; saveState(); };
 $("#clearTmBtn").onclick = async () => { await tmClear(); $("#tmStatTxt").textContent="TM Önbellek: 0 kayıt"; toast("TM önbelleği temizlendi"); };
-$("#setNativeTts").onchange = e => { S.nativeTts=e.target.checked; saveState(); };
-$("#setBioLock").onchange = e => { S.bioLock=e.target.checked; saveState(); toast(S.bioLock ? "🔒 Açılışta parmak izi/kilit sorulacak" : "🔓 Uygulama kilidi kapatıldı"); };
 $("#setStream").onchange = e => { S.stream=e.target.checked; saveState(); };
 $("#setTn").onchange = e => { S.tnEnabled=e.target.checked; saveState(); };
 $("#setKeepScreen").onchange = e => { S.keepScreen=e.target.checked; saveState(); applyThemeAndAnim(); };
@@ -2795,14 +2271,11 @@ function openModelPicker(){
     const q = ($("#modelSearch").value||"").toLowerCase();
     const list = S.cachedModels.map(m=>m.id||m).filter(id=>id.toLowerCase().includes(q));
     list.sort((a,b)=>(S.favModels.includes(b)?1:0)-(S.favModels.includes(a)?1:0));
-    $("#modelList").innerHTML = list.length ? list.slice(0,120).map(id=>{
-      const sp = S.modelSpeeds?.[id];
-      const spTag = sp ? `<span class="pill-tag ok" style="font-size:9.5px">⚡ ${sp.ms}ms</span>` : "";
-      return `<div class="item" style="${id===S.model?"border-color:var(--primary)":""}">
-        <div class="item-body" data-msel="${esc(id)}" style="cursor:pointer"><div class="item-title">${esc(id)} ${spTag}</div></div>
+    $("#modelList").innerHTML = list.length ? list.slice(0,120).map(id=>`
+      <div class="item" style="${id===S.model?"border-color:var(--primary)":""}">
+        <div class="item-body" data-msel="${esc(id)}" style="cursor:pointer"><div class="item-title">${esc(id)}</div></div>
         <button class="btn small" data-mfav="${esc(id)}">${S.favModels.includes(id)?"⭐":"☆"}</button>
-      </div>`;
-    }).join("") : `<div class="meta">Model bulunamadı. Ayarlar'dan "Modelleri Çek"e bas.</div>`;
+      </div>`).join("") : `<div class="meta">Model bulunamadı. Ayarlar'dan "Modelleri Çek"e bas.</div>`;
     $$("[data-msel]").forEach(el=>el.onclick=()=>{ S.model=el.dataset.msel; saveState(true); applyThemeAndAnim(); closeModal("modelModal"); haptic("light"); toast("Model: "+S.model); });
     $$("[data-mfav]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mfav; S.favModels=S.favModels.includes(id)?S.favModels.filter(x=>x!==id):[...S.favModels,id]; saveState(); renderM(); });
   };
@@ -2837,14 +2310,12 @@ $("#stopOverlayBtn").onclick = () => isNative() && window.AndroidBridge.stopFloa
 $("#hdrOverlayBtn").onclick = () => isNative() ? window.AndroidBridge.startFloatingOverlay() : toast("Sadece Android APK'da çalışır");
 $("#openMangaBrowserBtn").onclick = () => openRealBrowser("https://mangadex.org");
 $("#mDir").value = S.mangaStyle.dir; $("#mDualPage").checked = S.mangaStyle.dualPage !== false;
-$("#mAutoSlice").checked = S.mangaStyle.autoSlice !== false;
 $("#mFont").value = S.mangaStyle.font;
 $("#mScale").value = S.mangaStyle.scale; $("#mScaleVal").textContent = S.mangaStyle.scale;
 $("#mAlpha").value = S.mangaStyle.alpha ?? 1.0; $("#mAlphaVal").textContent = Math.round((S.mangaStyle.alpha ?? 1.0)*100);
 $("#mBorder").value = S.mangaStyle.border;
 $("#mDir").onchange = e => { S.mangaStyle.dir=e.target.value; saveState(true); };
 $("#mDualPage").onchange = e => { S.mangaStyle.dualPage=e.target.checked; saveState(); };
-$("#mAutoSlice").onchange = e => { S.mangaStyle.autoSlice=e.target.checked; saveState(); };
 $("#mFont").onchange = e => { S.mangaStyle.font=e.target.value; saveState(true); };
 $("#mScale").oninput = e => { S.mangaStyle.scale=Number(e.target.value); $("#mScaleVal").textContent=e.target.value; saveState(true); };
 $("#mAlpha").oninput = e => { S.mangaStyle.alpha=Number(e.target.value); $("#mAlphaVal").textContent=Math.round(S.mangaStyle.alpha*100); saveState(true); };
@@ -2867,7 +2338,7 @@ $("#hdrDebugBtn").onclick = () => { $("#debugLogs").textContent = DEBUG_LOGS.joi
 $("#copyDebugBtn").onclick = () => copyText(DEBUG_LOGS.join("\n"));
 
 $("#trashBtn").onclick = async () => {
-  const now = Date.now(), all = await dbAllMeta();
+  const now = Date.now(), all = await dbAll();
   const trashed = [];
   for(const b of all){
     if(!b.deletedAt) continue;
@@ -2906,14 +2377,14 @@ $("#mergeSeriesBtn").onclick = async () => {
   renderLibrary(); toast(merged ? `🧩 ${merged} kitap aynı seride birleştirildi!` : "Benzer isimli seri bulunamadı");
 };
 
-initLangSelects(); applyThemeAndAnim(); renderBottomNav(); renderHistory(); renderBrowserUI(); renderLibrary(); updateSrcCostHint(); loadSavedCustomFonts();
+initLangSelects(); applyThemeAndAnim(); renderBottomNav(); renderHistory(); renderBrowserUI(); renderLibrary(); updateSrcCostHint();
 saveState(true);
 if(S.lastBackup && Date.now() - S.lastBackup > 14*86400000) setTimeout(()=>toast("💾 Son yedeğinin üzerinden 14 gün geçti! Ayarlar'dan yedek alabilirsin."), 2500);
 
 window.CAI = {
-  $, $$, esc, uid, todayKey, toast, haptic, copyText, downloadBlob, openModal, closeModal, showInfoSheet, showPromptSheet, showConfirmSheet,
+  $, $$, esc, uid, todayKey, toast, haptic, copyText, downloadBlob, openModal, closeModal, showInfoSheet, showPromptSheet,
   debugLog, DEBUG_LOGS, getS:()=>S, setS:ns=>{ S={...defaultState(),...ns}; }, saveState, callAI, splitChunks, getModelForTask,
-  dbAll, dbAllMeta, dbGet, dbPut, dbDel, mediaPut, mediaGet, extractPdfText, extractEpubText,
+  dbAll, dbGet, dbPut, dbDel, mediaPut, mediaGet, extractPdfText, extractEpubText,
   openRealBrowser, addBrowserHistory, renderBrowserHistory, renderLibrary, openBookReader, renderCurrentChapter,
   renderPromptUI, renderGlossary, renderSettingsUI, switchView, importBookFile, applyThemeAndAnim, R
 };
