@@ -84,21 +84,11 @@ function colorizeDialoguesInBody(){
 const rBodyEl = $("#rBody");
 if(rBodyEl){
   let dlgLock = false;
-  let dlgObserver = null;
-  dlgObserver = new MutationObserver(() => {
+  new MutationObserver(() => {
     if(dlgLock || !getS().reader.dlgColor) return;
     dlgLock = true;
-    try{
-      if(dlgObserver) dlgObserver.disconnect();
-      colorizeDialoguesInBody();
-    }finally{
-      setTimeout(() => {
-        dlgLock = false;
-        if(dlgObserver && rBodyEl) dlgObserver.observe(rBodyEl, {childList:true, subtree:true});
-      }, 80);
-    }
-  });
-  dlgObserver.observe(rBodyEl, {childList:true, subtree:true});
+    try{ colorizeDialoguesInBody(); }finally{ setTimeout(() => dlgLock = false, 25); }
+  }).observe(rBodyEl, {childList:true});
 }
 $("#rDlgColorToggle")?.addEventListener("change", e => { const S = getS(); S.reader.dlgColor = e.target.checked; saveState(); colorizeDialoguesInBody(); });
 
@@ -707,7 +697,7 @@ function speakNextSeg(){
   u.rate = seg.isDlg ? Math.min(2.0, baseRate * 1.06) : baseRate;
   u.pitch = seg.isDlg ? 1.18 : 0.96;
   u.onend = () => { if(!R.ttsSpeaking) return; ttsSegPos++; speakNextSeg(); };
-  u.onerror = (err) => { if(!R.ttsSpeaking) return; ttsSegPos++; setTimeout(speakNextSeg, 100); };
+  u.onerror = () => stopTts();
   speechSynthesis.speak(u);
 }
 
@@ -742,53 +732,29 @@ window.__onMediaAction = act => {
 };
 
 /* ===================== 10. AMBİYANS SES MİKSERİ ===================== */
-let ambCtx = null; const ambNodes = {}, ambBuffers = {};
-function getAmbienceBuffer(kind, sampleRate) {
-  if (ambBuffers[kind]) return ambBuffers[kind];
-  const len = sampleRate * 3, buf = ambCtx.createBuffer(1, len, sampleRate), data = buf.getChannelData(0);
-  let last = 0;
-  for(let i=0;i<len;i++){
-    const w = Math.random()*2 - 1;
-    if(kind==="rain") data[i] = (last + 0.08*w)/1.08;
-    else if(kind==="fire") data[i] = (last + 0.02*w)/1.02 + (Math.random()>0.997 ? (Math.random()-0.5)*0.6 : 0);
-    else if(kind==="wind") data[i] = Math.sin(i/3200)*0.2 + (last + 0.03*w)/1.03;
-    else if(kind==="cafe") data[i] = (last + 0.05*w)/1.05 * 0.7;
-    else data[i] = Math.sin(i/120)*0.03 + (last + 0.015*w)/1.015;
-    last = data[i];
-  }
-  ambBuffers[kind] = buf;
-  return buf;
-}
-
+let ambCtx = null; const ambNodes = {};
 function setAmbienceLevel(kind, vol){
+  if(vol <= 0.01){ if(ambNodes[kind]){ try{ ambNodes[kind].src.stop(); }catch{} delete ambNodes[kind]; } return; }
   if(!ambCtx) ambCtx = new (window.AudioContext || window.webkitAudioContext)();
   if(ambCtx.state === "suspended") ambCtx.resume();
-
-  if(vol <= 0.01){
-    if(ambNodes[kind]){
-      try{ ambNodes[kind].gain.gain.setTargetAtTime(0, ambCtx.currentTime, 0.05); }catch(e){}
-      const nodeRef = ambNodes[kind];
-      nodeRef.vol = 0;
-      setTimeout(() => {
-        if(ambNodes[kind] && ambNodes[kind].vol <= 0.01){
-          try{ ambNodes[kind].src.stop(); }catch(e){}
-          delete ambNodes[kind];
-        }
-      }, 120);
-    }
-    return;
-  }
-
   if(!ambNodes[kind]){
-    const buf = getAmbienceBuffer(kind, ambCtx.sampleRate);
+    const len = ambCtx.sampleRate * 3, buf = ambCtx.createBuffer(1, len, ambCtx.sampleRate), data = buf.getChannelData(0);
+    let last = 0;
+    for(let i=0;i<len;i++){
+      const w = Math.random()*2 - 1;
+      if(kind==="rain") data[i] = (last + 0.08*w)/1.08;
+      else if(kind==="fire") data[i] = (last + 0.02*w)/1.02 + (Math.random()>0.997 ? (Math.random()-0.5)*0.6 : 0);
+      else if(kind==="wind") data[i] = Math.sin(i/3200)*0.2 + (last + 0.03*w)/1.03;
+      else if(kind==="cafe") data[i] = (last + 0.05*w)/1.05 * 0.7;
+      else data[i] = Math.sin(i/120)*0.03 + (last + 0.015*w)/1.015;
+      last = data[i];
+    }
     const src = ambCtx.createBufferSource(); src.buffer = buf; src.loop = true;
     const filter = ambCtx.createBiquadFilter(); filter.type = "lowpass";
     filter.frequency.value = kind==="rain"?1400 : kind==="fire"?600 : kind==="wind"?450 : kind==="cafe"?950 : 320;
-    const gain = ambCtx.createGain(); gain.gain.setValueAtTime(0, ambCtx.currentTime);
-    src.connect(filter); filter.connect(gain); gain.connect(ambCtx.destination); src.start();
-    ambNodes[kind] = {src, gain, vol};
+    const gain = ambCtx.createGain(); src.connect(filter); filter.connect(gain); gain.connect(ambCtx.destination); src.start();
+    ambNodes[kind] = {src, gain};
   }
-  ambNodes[kind].vol = vol;
   ambNodes[kind].gain.gain.setTargetAtTime(vol * 0.45, ambCtx.currentTime, 0.05);
 }
 $$("#ambMixer [data-amb]").forEach(r => r.oninput = e => setAmbienceLevel(e.target.dataset.amb, Number(e.target.value)));
