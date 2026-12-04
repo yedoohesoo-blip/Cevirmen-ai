@@ -53,7 +53,7 @@ jobs:
 
           cat << 'EOF' > android_app/gradle.properties
           org.gradle.jvmargs=-Xmx2048m
-          android.useAndroidX=true
+          android.useAndroidX=false
           EOF
 
           cat << 'EOF' > android_app/app/build.gradle
@@ -212,9 +212,7 @@ jobs:
 
           cat << 'EOF' > android_app/app/src/main/java/com/cevirmen/ai/QuickOverlayTileService.java
           package com.cevirmen.ai;
-          import android.app.PendingIntent;
           import android.content.Intent;
-          import android.os.Build;
           import android.service.quicksettings.Tile;
           import android.service.quicksettings.TileService;
           public class QuickOverlayTileService extends TileService {
@@ -228,12 +226,7 @@ jobs:
                   } else {
                       Intent i = new Intent(this, MainActivity.class); i.putExtra("shortcut", "overlay");
                       i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                          PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                          startActivityAndCollapse(pi);
-                      } else {
-                          startActivityAndCollapse(i);
-                      }
+                      startActivityAndCollapse(i);
                   }
               }
           }
@@ -241,7 +234,6 @@ jobs:
 
           cat << 'EOF' > android_app/app/src/main/java/com/cevirmen/ai/QuickVpnTileService.java
           package com.cevirmen.ai;
-          import android.app.PendingIntent;
           import android.content.Intent;
           import android.net.VpnService;
           import android.os.Build;
@@ -261,12 +253,7 @@ jobs:
                   } else {
                       Intent i = new Intent(this, MainActivity.class); i.putExtra("shortcut", "browser");
                       i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                          PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                          startActivityAndCollapse(pi);
-                      } else {
-                          startActivityAndCollapse(i);
-                      }
+                      startActivityAndCollapse(i);
                   }
               }
           }
@@ -356,11 +343,12 @@ jobs:
               private void startVpn() {
                   if (vpnInterface != null) return;
                   try {
-                      Builder b = new Builder(); b.setSession("Çevirmen AI — AdGuard DNS");
+                      Builder b = new Builder(); b.setSession("Çevirmen AI — AdGuard & Güvenli DNS");
                       b.addAddress("10.111.222.1", 32); b.addRoute("10.111.222.2", 32);
                       b.addDnsServer("94.140.14.14"); b.addDnsServer("94.140.15.15");
+                      b.addDnsServer("1.1.1.1"); b.addDnsServer("1.0.0.1");
                       vpnInterface = b.establish();
-                      if (vpnInterface != null) { isRunning = true; MainActivity.notifyVpnState(true); Toast.makeText(this, "🛡️ AdGuard DNS Kalkanı Aktif!", Toast.LENGTH_SHORT).show(); }
+                      if (vpnInterface != null) { isRunning = true; MainActivity.notifyVpnState(true); Toast.makeText(this, "🛡️ AdGuard + Güvenli DNS Kalkanı Aktif!", Toast.LENGTH_SHORT).show(); }
                   } catch (Throwable e) { isRunning = false; MainActivity.notifyVpnState(false); Toast.makeText(this, "VPN hatası: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
               }
               private void stopVpn() {
@@ -515,7 +503,7 @@ jobs:
                               try {
                                   img = reader.acquireLatestImage(); if (img == null) return;
                                   long now = System.currentTimeMillis();
-                                  if (!frameWanted || (now - lastCopyMs < 120)) return;
+                                  if (!frameWanted && (now - lastCopyMs < 1500)) return;
                                   frameWanted = false; lastCopyMs = now;
                                   Image.Plane[] planes = img.getPlanes(); ByteBuffer buf = planes[0].getBuffer();
                                   int ps = planes[0].getPixelStride(), rs = planes[0].getRowStride(), rp = rs - ps * screenW;
@@ -611,74 +599,80 @@ jobs:
                   lp.gravity = Gravity.CENTER; wm.addView(menuBox, lp);
               }
 
-              private void addMenuBtn(String txt, String bgHex, View.OnClickListener clk) {
-                  Button b = new Button(this); b.setText(txt); b.setTextColor(Color.WHITE); b.setTextSize(12.5f); b.setAllCaps(false);
-                  b.setBackground(roundBg(Color.parseColor(bgHex), Color.parseColor("#33ffffff"), 10));
-                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(38)); lp.bottomMargin = dp(6);
-                  b.setOnClickListener(clk); menuBox.addView(b, lp);
+              private void toggleOverlayLock() {
+                  if (resultOverlay == null || resultLp == null) return;
+                  overlayLocked = !overlayLocked;
+                  if (overlayLocked) resultLp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+                  else resultLp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+                  try { wm.updateViewLayout(resultOverlay, resultLp); } catch (Exception ignored) {}
               }
 
+              private void addMenuBtn(String txt, String bgHex, View.OnClickListener l) {
+                  Button b = new Button(this); b.setText(txt); b.setAllCaps(false); b.setTextColor(Color.WHITE); b.setTextSize(12f); b.setBackground(roundBg(Color.parseColor(bgHex), Color.parseColor("#2a1f3d"), 10)); b.setPadding(dp(10), dp(4), dp(10), dp(4)); b.setMinHeight(0); b.setMinimumHeight(dp(32)); b.setOnClickListener(l);
+                  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); lp.setMargins(0, dp(2), 0, dp(2)); menuBox.addView(b, lp);
+              }
               private void removeMenu() { if (menuBox != null) { try { wm.removeView(menuBox); } catch (Exception ignored) {} menuBox = null; } }
+              private void clearResults() { overlayLocked = false; if (resultOverlay != null) { try { wm.removeView(resultOverlay); } catch (Exception ignored) {} resultOverlay = null; resultLp = null; } }
+              private void removeInfoCard() { if (infoCard != null) { try { wm.removeView(infoCard); } catch (Exception ignored) {} infoCard = null; } }
 
               private void openAskDialog() {
-                  final EditText input = new EditText(this); input.setHint("Sorum var..."); input.setTextColor(Color.WHITE); input.setHintTextColor(Color.GRAY); input.setBackground(roundBg(Color.parseColor("#1a1229"), Color.parseColor("#8b5cf6"), 8)); input.setPadding(dp(12), dp(10), dp(12), dp(10));
-                  LinearLayout wrap = new LinearLayout(this); wrap.setOrientation(LinearLayout.VERTICAL); wrap.setPadding(dp(14), dp(14), dp(14), dp(14)); wrap.setBackground(roundBg(Color.parseColor("#f0090512"), Color.parseColor("#d946ef"), 16));
-                  TextView title = new TextView(this); title.setText("❓ Ekrana Soru Sor"); title.setTextColor(Color.WHITE); title.setTextSize(15f); title.setTypeface(null, Typeface.BOLD); title.setPadding(0, 0, 0, dp(10)); wrap.addView(title);
-                  wrap.addView(input, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT));
-                  Button btn = new Button(this); btn.setText("AI'ya Gönder"); btn.setTextColor(Color.WHITE); btn.setBackground(roundBg(Color.parseColor("#8b5cf6"), 0, 10));
-                  LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40)); blp.topMargin = dp(10); wrap.addView(btn, blp);
-                  WindowManager.LayoutParams lp = new WindowManager.LayoutParams(dp(270), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(), WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT);
-                  lp.gravity = Gravity.CENTER; wm.addView(wrap, lp);
-                  btn.setOnClickListener(v -> { String q = input.getText().toString().trim(); try { wm.removeView(wrap); } catch (Exception ignored) {} if (!q.isEmpty()) captureAndAction(null, "ask", q, false); });
+                  removeInfoCard(); infoCard = new LinearLayout(this); infoCard.setOrientation(LinearLayout.VERTICAL); infoCard.setBackground(roundBg(Color.parseColor("#F5110b1c"), Color.parseColor("#8b5cf6"), 16)); infoCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+                  TextView title = new TextView(this); title.setText("❓ Ekrandaki Görüntüye Soru Sor"); title.setTextColor(Color.parseColor("#c084fc")); title.setTextSize(14f);
+                  EditText inp = new EditText(this); inp.setHint("Sorun..."); inp.setHintTextColor(Color.parseColor("#9a8fb0")); inp.setTextColor(Color.WHITE); inp.setBackground(roundBg(Color.parseColor("#1a1229"), Color.parseColor("#2a1f3d"), 10)); inp.setPadding(dp(10), dp(8), dp(10), dp(8));
+                  LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
+                  Button ask = new Button(this); ask.setText("Sor"); ask.setTextColor(Color.WHITE); ask.setBackground(roundBg(Color.parseColor("#8b5cf6"), 0, 10));
+                  ask.setOnClickListener(v -> { String q = inp.getText().toString().trim(); removeInfoCard(); captureAndAction(null, "ask", q.isEmpty() ? "Bu ekrandaki içeriği özetle." : q, false); });
+                  Button cancel = new Button(this); cancel.setText("İptal"); cancel.setTextColor(Color.WHITE); cancel.setBackground(roundBg(Color.parseColor("#2a1f3d"), 0, 10)); cancel.setOnClickListener(v -> removeInfoCard());
+                  row.addView(ask, new LinearLayout.LayoutParams(0, dp(36), 1f)); row.addView(cancel, new LinearLayout.LayoutParams(dp(80), dp(36)));
+                  infoCard.addView(title); LinearLayout.LayoutParams lpI = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); lpI.setMargins(0, dp(8), 0, dp(10)); infoCard.addView(inp, lpI); infoCard.addView(row);
+                  WindowManager.LayoutParams lp = new WindowManager.LayoutParams(dp(300), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(), WindowManager.LayoutParams.FLAG_DIM_BEHIND, PixelFormat.TRANSLUCENT); lp.dimAmount = 0.5f; lp.gravity = Gravity.CENTER; wm.addView(infoCard, lp);
               }
 
-              private void openRegionSelector(final boolean pinLiveMode) {
-                  removeRegionSelector();
+              private void showResultCard(String titleTxt, String bodyTxt) {
+                  removeInfoCard(); infoCard = new LinearLayout(this); infoCard.setOrientation(LinearLayout.VERTICAL); infoCard.setBackground(roundBg(Color.parseColor("#F5110b1c"), Color.parseColor("#8b5cf6"), 16)); infoCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+                  TextView t = new TextView(this); t.setText(titleTxt); t.setTextColor(Color.parseColor("#c084fc")); t.setTextSize(14f); t.setTypeface(null, Typeface.BOLD);
+                  ScrollView sv = new ScrollView(this); TextView b = new TextView(this); b.setText(bodyTxt); b.setTextColor(Color.WHITE); b.setTextSize(14f); b.setLineSpacing(dp(4), 1.0f); b.setPadding(0, dp(8), 0, dp(8)); sv.addView(b);
+                  LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
+                  Button cp = new Button(this); cp.setText("Kopyala"); cp.setTextColor(Color.WHITE); cp.setBackground(roundBg(Color.parseColor("#8b5cf6"), 0, 10));
+                  cp.setOnClickListener(v -> { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("CevirmenAI", bodyTxt)); Toast.makeText(this, "Kopyalandı", Toast.LENGTH_SHORT).show(); });
+                  Button cl = new Button(this); cl.setText("Kapat"); cl.setTextColor(Color.WHITE); cl.setBackground(roundBg(Color.parseColor("#2a1f3d"), 0, 10)); cl.setOnClickListener(v -> removeInfoCard());
+                  row.addView(cp, new LinearLayout.LayoutParams(0, dp(36), 1f)); row.addView(cl, new LinearLayout.LayoutParams(dp(80), dp(36)));
+                  infoCard.addView(t); infoCard.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(270))); infoCard.addView(row);
+                  WindowManager.LayoutParams lp = new WindowManager.LayoutParams(dp(320), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT); lp.gravity = Gravity.CENTER; wm.addView(infoCard, lp);
+              }
+
+              private void translateClipboardNow() {
+                  try {
+                      if (clipMgr == null || !clipMgr.hasPrimaryClip()) { Toast.makeText(this, "Pano boş", Toast.LENGTH_SHORT).show(); return; }
+                      final String txt = String.valueOf(clipMgr.getPrimaryClip().getItemAt(0).coerceToText(this)).trim(); if (txt.isEmpty()) return;
+                      if (bubbleBtn != null) bubbleBtn.setText("⏳");
+                      new Thread(() -> {
+                          try { String out = callAiSimple("Metni hedef dile doğal çevir. Sadece çeviriyi yaz.", txt, null); handler.post(() -> { if (bubbleBtn != null) bubbleBtn.setText("Ç"); showResultCard("📎 Pano Çevirisi", out); scheduleBubbleDim(); }); }
+                          catch (Throwable e) { handler.post(() -> { if (bubbleBtn != null) bubbleBtn.setText("Ç"); Toast.makeText(this, "Hata: " + e.getMessage(), Toast.LENGTH_LONG).show(); scheduleBubbleDim(); }); }
+                      }).start();
+                  } catch (Exception ignored) {}
+              }
+
+              private void openRegionSelector(final boolean pinForAuto) {
+                  if (regionSelector != null) return;
+                  final RectF sel = new RectF();
                   regionSelector = new View(this) {
-                      private final Paint pStroke = new Paint(Paint.ANTI_ALIAS_FLAG) {{ setColor(Color.parseColor("#d946ef")); setStyle(Style.STROKE); setStrokeWidth(dp(3)); }};
-                      private final Paint pFill = new Paint(Paint.ANTI_ALIAS_FLAG) {{ setColor(Color.parseColor("#338b5cf6")); setStyle(Style.FILL); }};
-                      private float sx, sy, cx, cy; private boolean drawing = false;
-                      @Override protected void onDraw(Canvas canvas) {
-                          super.onDraw(canvas);
-                          if (drawing) {
-                              RectF r = new RectF(Math.min(sx, cx), Math.min(sy, cy), Math.max(sx, cx), Math.max(sy, cy));
-                              canvas.drawRect(r, pFill); canvas.drawRect(r, pStroke);
-                          }
-                      }
+                      final Paint dim = new Paint(), box = new Paint(), txt = new Paint(Paint.ANTI_ALIAS_FLAG);
+                      { dim.setColor(Color.parseColor("#7707050c")); box.setColor(Color.parseColor(pinForAuto ? "#34d399" : "#c084fc")); box.setStyle(Paint.Style.STROKE); box.setStrokeWidth(dp(3)); txt.setColor(Color.WHITE); txt.setTextSize(dp(15)); txt.setTextAlign(Paint.Align.CENTER); }
+                      @Override protected void onDraw(Canvas c) { c.drawRect(0, 0, getWidth(), getHeight(), dim); if (sel.width() > 5 && sel.height() > 5) c.drawRect(sel, box); else c.drawText(pinForAuto ? "Sabitlenecek alanı çiz" : "Çevrilecek alanı seç", getWidth() / 2f, getHeight() / 2f, txt); }
+                      float sx, sy;
                       @Override public boolean onTouchEvent(MotionEvent e) {
-                          if (e.getAction() == MotionEvent.ACTION_DOWN) { sx = e.getX(); sy = e.getY(); cx = sx; cy = sy; drawing = true; invalidate(); return true; }
-                          if (e.getAction() == MotionEvent.ACTION_MOVE) { cx = e.getX(); cy = e.getY(); invalidate(); return true; }
+                          if (e.getAction() == MotionEvent.ACTION_DOWN) { sx = e.getRawX(); sy = e.getRawY(); sel.set(sx, sy, sx, sy); invalidate(); return true; }
+                          if (e.getAction() == MotionEvent.ACTION_MOVE) { sel.set(Math.min(sx, e.getRawX()), Math.min(sy, e.getRawY()), Math.max(sx, e.getRawX()), Math.max(sy, e.getRawY())); invalidate(); return true; }
                           if (e.getAction() == MotionEvent.ACTION_UP) {
-                              drawing = false; invalidate();
-                              Rect selected = new Rect((int) Math.min(sx, cx), (int) Math.min(sy, cy), (int) Math.max(sx, cx), (int) Math.max(sy, cy));
-                              removeRegionSelector();
-                              if (selected.width() > dp(30) && selected.height() > dp(30)) {
-                                  if (pinLiveMode) { pinnedRect = selected; liveMode = true; subtitleMode = false; lastFrameSample = null; handler.post(liveRunnable); Toast.makeText(OverlayService.this, "📌 Sabit bölge canlı mod başladı!", Toast.LENGTH_SHORT).show(); }
-                                  else captureAndAction(selected, "translate", null, false);
-                              }
+                              try { wm.removeView(regionSelector); } catch (Exception ignored) {} regionSelector = null;
+                              if (sel.width() > 30 && sel.height() > 30) { Rect r = new Rect((int) sel.left, (int) sel.top, (int) sel.right, (int) sel.bottom); if (pinForAuto) { pinnedRect = r; liveMode = true; handler.postDelayed(liveRunnable, 200); } else handler.postDelayed(() -> captureAndAction(r, "translate", null, false), 180); }
                               return true;
                           }
                           return false;
                       }
                   };
-                  WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, overlayType(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-                  wm.addView(regionSelector, lp);
-                  Toast.makeText(this, "✂️ Çevrilecek alanı ekranda sürükleyerek seç", Toast.LENGTH_SHORT).show();
-              }
-
-              private void removeRegionSelector() { if (regionSelector != null) { try { wm.removeView(regionSelector); } catch (Exception ignored) {} regionSelector = null; } }
-
-              private void translateClipboardNow() {
-                  ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                  if (cm == null || !cm.hasPrimaryClip()) { Toast.makeText(this, "Pano boş!", Toast.LENGTH_SHORT).show(); return; }
-                  CharSequence txt = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
-                  if (txt == null || txt.toString().trim().isEmpty()) { Toast.makeText(this, "Panoda metin yok!", Toast.LENGTH_SHORT).show(); return; }
-                  new Thread(() -> {
-                      try {
-                          String tr = callAiSimple("Metni hedef dile doğal ve akıcı çevir. Sadece çeviriyi yaz.", txt.toString().trim(), null);
-                          handler.post(() -> showResultCard("📋 Pano Çevirisi", tr));
-                      } catch (Throwable e) { handler.post(() -> Toast.makeText(this, "Hata: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
-                  }).start();
+                  wm.addView(regionSelector, new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, overlayType(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT));
               }
 
               private Bitmap safeCopyLatestFrame() { synchronized (frameLock) { if (latestFrame == null || latestFrame.isRecycled()) return null; return latestFrame.copy(Bitmap.Config.ARGB_8888, false); } }
@@ -778,79 +772,104 @@ jobs:
                   StringBuilder fullList = new StringBuilder(); List<Rect> placed = new ArrayList<>();
                   for (int i = 0; i < arr.length(); i++) {
                       JSONObject b = arr.optJSONObject(i); if (b == null) continue;
-                      String tr = b.optString("tr", "").trim(); if (tr.isEmpty()) continue;
+                      final String tr = b.optString("tr", "").trim(); if (tr.isEmpty()) continue;
+                      final String orig = b.optString("orig", tr).trim();
                       if (fullList.length() > 0) fullList.append("\n\n"); fullList.append(tr);
                       double rx = b.optDouble("x", 10), ry = b.optDouble("y", 10), rw = b.optDouble("w", 40);
-                      int bx = ox + (int) Math.round((rx / 100.0) * ow), by = oy + (int) Math.round((ry / 100.0) * oh), bw = Math.max(dp(90), (int) Math.round((rw / 100.0) * ow));
-                      bx = Math.max(dp(6), Math.min(screenW - bw - dp(6), bx)); by = Math.max(dp(20), Math.min(screenH - dp(60), by));
-                      Rect curR = new Rect(bx, by, bx + bw, by + dp(40));
-                      for (Rect p : placed) { if (Rect.intersects(p, curR)) { by += dp(24); curR.top = by; curR.bottom = by + dp(40); } }
-                      placed.add(curR);
-                      TextView tv = new TextView(this); tv.setText(tr); tv.setTextColor(Color.WHITE); tv.setTextSize(12.5f); tv.setTypeface(null, Typeface.BOLD); tv.setGravity(Gravity.CENTER);
-                      tv.setBackground(roundBg(Color.parseColor("#F2090512"), Color.parseColor("#a855f7"), 10)); tv.setPadding(dp(8), dp(6), dp(8), dp(6)); tv.setElevation(dp(6));
-                      FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(bw, FrameLayout.LayoutParams.WRAP_CONTENT); flp.leftMargin = bx; flp.topMargin = by;
-                      resultOverlay.addView(tv, flp);
+                      if (rx > 100 || ry > 100 || rw > 100) { rx /= 10.0; ry /= 10.0; rw /= 10.0; }
+                      int bw = Math.max(dp(130), Math.min(screenW - dp(24), Math.round((float) rw / 100f * ow)));
+                      int bx = Math.max(dp(8), Math.min(ox + Math.round((float) rx / 100f * ow), screenW - bw - dp(8)));
+                      int by = Math.max(dp(34), Math.min(oy + Math.round((float) ry / 100f * oh), screenH - dp(120)));
+                      int estH = dp(46) + (tr.length() / 22) * dp(18);
+                      for (Rect prev : placed) {
+                          if (Math.abs(prev.left - bx) < bw * 0.7 && by < prev.bottom + dp(4) && by + estH > prev.top) by = prev.bottom + dp(6);
+                      }
+                      if (by > screenH - dp(110)) by = screenH - dp(110);
+                      placed.add(new Rect(bx, by, bx + bw, by + estH));
+
+                      final LinearLayout bubbleCard = new LinearLayout(this);
+                      bubbleCard.setOrientation(LinearLayout.VERTICAL);
+                      bubbleCard.setBackground(roundBg(Color.parseColor("#F50f091c"), Color.parseColor("#8b5cf6"), 12));
+                      bubbleCard.setPadding(dp(8), dp(6), dp(8), dp(8));
+                      bubbleCard.setElevation(dp(8));
+
+                      LinearLayout topRow = new LinearLayout(this);
+                      topRow.setOrientation(LinearLayout.HORIZONTAL);
+                      topRow.setGravity(Gravity.CENTER_VERTICAL);
+                      TextView tag = new TextView(this); tag.setText("TR"); tag.setTextColor(Color.WHITE); tag.setTextSize(9f); tag.setTypeface(null, Typeface.BOLD);
+                      tag.setBackground(roundBg(Color.parseColor("#8b5cf6"), 0, 5)); tag.setPadding(dp(4), dp(1), dp(4), dp(1));
+                      View spacer = new View(this);
+                      LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(0, 1, 1f);
+                      TextView cpBtn = new TextView(this); cpBtn.setText("📋"); cpBtn.setTextSize(11f); cpBtn.setPadding(dp(4), dp(2), dp(4), dp(2));
+                      cpBtn.setOnClickListener(v -> { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Overlay", tr)); Toast.makeText(OverlayService.this, "📋 Kopyalandı", Toast.LENGTH_SHORT).show(); });
+                      TextView rtBtn = new TextView(this); rtBtn.setText("↻"); rtBtn.setTextSize(12f); rtBtn.setTextColor(Color.parseColor("#c084fc")); rtBtn.setPadding(dp(4), dp(2), dp(4), dp(2));
+                      TextView delBtn = new TextView(this); delBtn.setText("✕"); delBtn.setTextSize(11f); delBtn.setTextColor(Color.parseColor("#f43f5e")); delBtn.setPadding(dp(4), dp(2), dp(4), dp(2));
+                      delBtn.setOnClickListener(v -> { try { resultOverlay.removeView(bubbleCard); } catch (Exception ignored) {} });
+
+                      topRow.addView(tag); topRow.addView(spacer, spLp); topRow.addView(cpBtn); topRow.addView(rtBtn); topRow.addView(delBtn);
+
+                      final TextView tv = new TextView(this);
+                      tv.setText(tr); tv.setTextColor(Color.WHITE); tv.setTextSize(13.5f); tv.setTypeface(null, Typeface.BOLD);
+                      tv.setLineSpacing(dp(2), 1.15f); tv.setPadding(0, dp(4), 0, 0);
+
+                      rtBtn.setOnClickListener(v -> {
+                          tv.setText("⏳ Yeniden çevriliyor…");
+                          new Thread(() -> {
+                              try {
+                                  String ntr = callAiSimple("Metni hedef dile daha doğal çevir. Sadece çeviriyi yaz.", orig, null);
+                                  handler.post(() -> tv.setText(ntr != null && !ntr.trim().isEmpty() ? ntr.trim() : tr));
+                              } catch (Throwable e) { handler.post(() -> tv.setText(tr)); }
+                          }).start();
+                      });
+
+                      bubbleCard.addView(topRow); bubbleCard.addView(tv);
+                      final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(bw, FrameLayout.LayoutParams.WRAP_CONTENT);
+                      lp.leftMargin = bx; lp.topMargin = by;
+
+                      bubbleCard.setOnTouchListener(new View.OnTouchListener() {
+                          float sx, sy; int ix, iy; boolean isDrag = false;
+                          @Override public boolean onTouch(View v, MotionEvent ev) {
+                              if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+                                  sx = ev.getRawX(); sy = ev.getRawY(); ix = lp.leftMargin; iy = lp.topMargin; isDrag = false; return true;
+                              } else if (ev.getAction() == MotionEvent.ACTION_MOVE) {
+                                  int dx = (int)(ev.getRawX() - sx), dy = (int)(ev.getRawY() - sy);
+                                  if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+                                      isDrag = true;
+                                      lp.leftMargin = Math.max(0, Math.min(screenW - dp(60), ix + dx));
+                                      lp.topMargin = Math.max(dp(20), Math.min(screenH - dp(60), iy + dy));
+                                      bubbleCard.setLayoutParams(lp);
+                                  }
+                                  return true;
+                              } else if (ev.getAction() == MotionEvent.ACTION_UP) {
+                                  if (!isDrag) v.performClick();
+                                  return true;
+                              }
+                              return false;
+                          }
+                      });
+                      resultOverlay.addView(bubbleCard, lp);
                   }
-                  overlayLocked = false;
+                  LinearLayout ctrlBar = new LinearLayout(this); ctrlBar.setOrientation(LinearLayout.HORIZONTAL); ctrlBar.setBackground(roundBg(Color.parseColor("#F5140c24"), Color.parseColor("#8b5cf6"), 20)); ctrlBar.setPadding(dp(8), dp(6), dp(8), dp(6));
+                  final String listText = fullList.toString();
+                  Button lockBtn = new Button(this); lockBtn.setText("🔒 Kilitle"); lockBtn.setAllCaps(false); lockBtn.setTextColor(Color.WHITE); lockBtn.setTextSize(12f); lockBtn.setBackground(roundBg(Color.parseColor("#1f1636"), 0, 14)); lockBtn.setPadding(dp(10), dp(4), dp(10), dp(4)); lockBtn.setMinHeight(0); lockBtn.setMinimumHeight(dp(34)); lockBtn.setOnClickListener(v -> toggleOverlayLock());
+                  Button listBtn = new Button(this); listBtn.setText("📋 Liste"); listBtn.setAllCaps(false); listBtn.setTextColor(Color.WHITE); listBtn.setTextSize(12f); listBtn.setBackground(roundBg(Color.parseColor("#8b5cf6"), 0, 14)); listBtn.setPadding(dp(10), dp(4), dp(10), dp(4)); listBtn.setMinHeight(0); listBtn.setMinimumHeight(dp(34)); listBtn.setOnClickListener(v -> { clearResults(); showResultCard("🌐 Tam Ekran Çevirisi", listText); });
+                  Button closeBtn = new Button(this); closeBtn.setText("✕ Kapat"); closeBtn.setAllCaps(false); closeBtn.setTextColor(Color.parseColor("#fda4af")); closeBtn.setTextSize(12f); closeBtn.setBackground(roundBg(Color.parseColor("#3b1224"), 0, 14)); closeBtn.setPadding(dp(12), dp(4), dp(12), dp(4)); closeBtn.setMinHeight(0); closeBtn.setMinimumHeight(dp(34)); closeBtn.setOnClickListener(v -> clearResults());
+                  LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT); clp.setMargins(dp(3), 0, dp(3), 0); ctrlBar.addView(lockBtn, clp); ctrlBar.addView(listBtn, clp); ctrlBar.addView(closeBtn, clp);
+                  FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT); barLp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; barLp.bottomMargin = dp(42); resultOverlay.addView(ctrlBar, barLp);
+                  resultOverlay.setClickable(false);
                   resultLp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, overlayType(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
                   wm.addView(resultOverlay, resultLp);
                   if (bubbleBtn != null) { try { wm.removeView(bubbleBtn); wm.addView(bubbleBtn, bubbleLp); } catch (Exception ignored) {} }
-                  if (fullList.length() > 0) showInfoCard(fullList.toString());
-              }
-
-              private void showInfoCard(String text) {
-                  removeInfoCard(); infoCard = new LinearLayout(this); infoCard.setOrientation(LinearLayout.VERTICAL); infoCard.setBackground(roundBg(Color.parseColor("#F5110b1c"), Color.parseColor("#8b5cf6"), 14)); infoCard.setPadding(dp(12), dp(10), dp(12), dp(10));
-                  TextView header = new TextView(this); header.setText("📄 Metin Dökümü"); header.setTextColor(Color.parseColor("#d946ef")); header.setTextSize(13f); header.setTypeface(null, Typeface.BOLD); infoCard.addView(header);
-                  ScrollView sv = new ScrollView(this); TextView body = new TextView(this); body.setText(text); body.setTextColor(Color.WHITE); body.setTextSize(12f); sv.addView(body);
-                  LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(120)); slp.topMargin = dp(6); infoCard.addView(sv, slp);
-                  Button copyBtn = new Button(this); copyBtn.setText("Tümünü Kopyala"); copyBtn.setTextColor(Color.WHITE); copyBtn.setBackground(roundBg(Color.parseColor("#8b5cf6"), 0, 8));
-                  copyBtn.setOnClickListener(v -> { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Tr", text)); Toast.makeText(this, "Metin panoya kopyalandı!", Toast.LENGTH_SHORT).show(); });
-                  LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)); clp.topMargin = dp(8); infoCard.addView(copyBtn, clp);
-                  WindowManager.LayoutParams lp = new WindowManager.LayoutParams(screenW - dp(32), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
-                  lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL; lp.y = dp(20); wm.addView(infoCard, lp);
-              }
-
-              private void removeInfoCard() { if (infoCard != null) { try { wm.removeView(infoCard); } catch (Exception ignored) {} infoCard = null; } }
-
-              private void showResultCard(String titleText, String bodyText) {
-                  clearResults(); resultOverlay = new FrameLayout(this);
-                  LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL); card.setBackground(roundBg(Color.parseColor("#F5110b1c"), Color.parseColor("#d946ef"), 16)); card.setPadding(dp(14), dp(12), dp(14), dp(12));
-                  TextView head = new TextView(this); head.setText(titleText); head.setTextColor(Color.parseColor("#f43f5e")); head.setTextSize(14f); head.setTypeface(null, Typeface.BOLD); card.addView(head);
-                  ScrollView sv = new ScrollView(this); TextView body = new TextView(this); body.setText(bodyText); body.setTextColor(Color.WHITE); body.setTextSize(13f); sv.addView(body);
-                  LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(160)); slp.topMargin = dp(8); card.addView(sv, slp);
-                  Button btn = new Button(this); btn.setText("Kopyala & Kapat"); btn.setTextColor(Color.WHITE); btn.setBackground(roundBg(Color.parseColor("#8b5cf6"), 0, 10));
-                  btn.setOnClickListener(v -> { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Result", bodyText)); Toast.makeText(this, "Kopyalandı!", Toast.LENGTH_SHORT).show(); clearResults(); });
-                  LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(38)); blp.topMargin = dp(10); card.addView(btn, blp);
-                  FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(screenW - dp(32), FrameLayout.LayoutParams.WRAP_CONTENT); flp.gravity = Gravity.CENTER; resultOverlay.addView(card, flp);
-                  overlayLocked = false;
-                  resultLp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, overlayType(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-                  wm.addView(resultOverlay, resultLp);
-                  if (bubbleBtn != null) { try { wm.removeView(bubbleBtn); wm.addView(bubbleBtn, bubbleLp); } catch (Exception ignored) {} }
-              }
-
-              private void toggleOverlayLock() {
-                  if (resultOverlay == null || resultLp == null) return;
-                  overlayLocked = !overlayLocked;
-                  if (overlayLocked) resultLp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-                  else resultLp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-                  wm.updateViewLayout(resultOverlay, resultLp);
-                  Toast.makeText(this, overlayLocked ? "🔒 Katman kilitlendi! Arkadaki ekrana dokunabilirsin." : "🔓 Kilit açıldı.", Toast.LENGTH_SHORT).show();
-              }
-
-              private void clearResults() {
-                  if (resultOverlay != null) { try { wm.removeView(resultOverlay); } catch (Exception ignored) {} resultOverlay = null; }
-                  removeInfoCard();
               }
 
               @Override public void onDestroy() {
-                  isRunning = false; liveMode = false; handler.removeCallbacksAndMessages(null);
+                  isRunning = false; liveMode = false; subtitleMode = false; handler.removeCallbacks(liveRunnable); handler.removeCallbacks(dimBubbleRunnable); handler.removeCallbacks(hideClipPopupRunnable);
                   if (clipMgr != null) try { clipMgr.removePrimaryClipChangedListener(clipListener); } catch (Throwable ignored) {}
-                  removeMenu(); removeClipPopup(); clearResults(); removeRegionSelector();
-                  if (bubbleBtn != null) { try { wm.removeView(bubbleBtn); } catch (Exception ignored) {} bubbleBtn = null; }
-                  synchronized (frameLock) { if (latestFrame != null && !latestFrame.isRecycled()) { latestFrame.recycle(); latestFrame = null; } }
-                  if (virtualDisplay != null) { virtualDisplay.release(); virtualDisplay = null; }
-                  if (imageReader != null) { imageReader.close(); imageReader = null; }
-                  if (mediaProjection != null) { mediaProjection.stop(); mediaProjection = null; }
+                  removeMenu(); clearResults(); removeInfoCard(); removeClipPopup();
+                  if (regionSelector != null) { try { wm.removeView(regionSelector); } catch (Exception ignored) {} }
+                  if (bubbleBtn != null) { try { wm.removeView(bubbleBtn); } catch (Exception ignored) {} }
+                  if (virtualDisplay != null) virtualDisplay.release(); if (imageReader != null) imageReader.close(); if (mediaProjection != null) mediaProjection.stop();
+                  synchronized (frameLock) { if (latestFrame != null && !latestFrame.isRecycled()) latestFrame.recycle(); latestFrame = null; }
                   super.onDestroy();
               }
           }
@@ -859,22 +878,59 @@ jobs:
           cat << 'EOF' > android_app/app/src/main/java/com/cevirmen/ai/MainActivity.java
           package com.cevirmen.ai;
 
-          import android.annotation.SuppressLint;
           import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.PictureInPictureParams;
+          import android.content.ClipboardManager;
+          import android.content.ContentValues;
+          import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
           import android.content.res.Configuration;
+          import android.database.Cursor;
+          import android.graphics.Bitmap;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.Paint;
+          import android.graphics.Rect;
+          import android.graphics.RectF;
+          import android.graphics.drawable.ClipDrawable;
+          import android.graphics.drawable.ColorDrawable;
+          import android.graphics.drawable.GradientDrawable;
+          import android.graphics.drawable.LayerDrawable;
           import android.media.projection.MediaProjectionManager;
           import android.net.Uri;
+          import android.net.VpnService;
           import android.os.Build;
           import android.os.Bundle;
+          import android.os.Environment;
           import android.os.Handler;
           import android.os.Looper;
+          import android.os.VibrationEffect;
+          import android.os.Vibrator;
+          import android.provider.MediaStore;
+          import android.provider.OpenableColumns;
+          import android.provider.Settings;
+          import android.speech.RecognizerIntent;
           import android.util.Base64;
+          import android.util.Rational;
+          import android.view.Gravity;
+          import android.view.KeyEvent;
+          import android.view.MotionEvent;
+          import android.view.PixelCopy;
           import android.view.View;
-          import android.view.Window;
+          import android.view.WindowInsets;
+          import android.view.WindowInsetsController;
           import android.view.WindowManager;
+          import android.view.inputmethod.EditorInfo;
+          import android.webkit.CookieManager;
           import android.webkit.JavascriptInterface;
+          import android.webkit.URLUtil;
           import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebResourceRequest;
@@ -882,411 +938,903 @@ jobs:
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.widget.Button;
+          import android.widget.EditText;
           import android.widget.FrameLayout;
           import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
           import android.widget.TextView;
           import android.widget.Toast;
 
           import org.json.JSONArray;
           import org.json.JSONObject;
 
+          import java.io.BufferedReader;
           import java.io.ByteArrayInputStream;
           import java.io.ByteArrayOutputStream;
+          import java.io.File;
+          import java.io.FileOutputStream;
           import java.io.InputStream;
-          import java.lang.ref.WeakReference;
+          import java.io.InputStreamReader;
+          import java.io.OutputStream;
           import java.net.HttpURLConnection;
           import java.net.URL;
           import java.nio.charset.StandardCharsets;
           import java.util.ArrayList;
+          import java.util.Arrays;
+          import java.util.HashMap;
+          import java.util.HashSet;
           import java.util.List;
+          import java.util.Locale;
+          import java.util.Map;
+          import java.util.Set;
 
           public class MainActivity extends Activity {
-              private static final int REQ_OVERLAY = 1001;
-              private static final int REQ_FILE = 1002;
-              private static WeakReference<MainActivity> instanceRef;
+              private static volatile MainActivity activeInstance = null;
+              private WebView appWebView, browserWebView;
+              private FrameLayout browserRoot;
+              private LinearLayout browserContainer, findBar;
+              private EditText urlBar, findInput;
+              private ProgressBar pageProgress;
+              private TextView statusBar;
+              private Button modeBtn, adBtn, tabCountBtn;
+              private View regionView;
 
-              private WebView webView;
-              private FrameLayout browserContainer;
-              private WebView realBrowser;
-              private LinearLayout browserHeader;
-              private TextView tabBtn, urlTitle;
               private ValueCallback<Uri[]> filePathCallback;
+              private static final int FILE_REQ = 1001, OVERLAY_REQ = 1002, PROJ_REQ = 1003, VPN_REQ = 1004, NOTIF_REQ = 1005, VOICE_REQ = 1006;
+
+              private String curTransMode = "tr", mobileUA = "", pendingShortcut = null, pendingShareText = null;
+              private Uri pendingOpenFileUri = null;
+              private boolean optAdBlock = false, optForceDark = false, optAutoTrans = false, optDesktop = false, optAutoManga = false;
+              private boolean twInfinite = false, twUnlockCopy = true, twAntiPopup = true;
+              private boolean readerOpenNative = false;
+              private int blockedAdCount = 0;
+              private final Set<String> adWhitelist = new HashSet<>();
 
               private final List<String> tabUrls = new ArrayList<>();
               private final List<String> tabTitles = new ArrayList<>();
+              private final Map<String, Integer> tabScrollY = new HashMap<>();
               private int activeTabIdx = 0;
 
-              public static void notifyVpnState(boolean active) {
-                  MainActivity instance = instanceRef != null ? instanceRef.get() : null;
-                  if (instance != null && instance.webView != null) {
-                      instance.runOnUiThread(() -> instance.webView.evaluateJavascript("window.__onVpnStateChanged && window.__onVpnStateChanged(" + active + ");", null));
+              private Rect pendingCropRect = null;
+              private Bitmap lastCapturedBmp = null;
+              private String mangaFontStyle = "system-ui, sans-serif", mangaBorderHex = "#8b5cf6", tgtLangCode = "TR";
+              private float mangaFontScale = 1.0f, mangaBgAlpha = 1.0f;
+
+              private static final Set<String> AD_DOMAINS = new HashSet<>(Arrays.asList(
+                  "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
+                  "popads.net", "popcash.net", "exoclick.com", "propellerads.com", "taboola.com", "outbrain.com",
+                  "adnxs.com", "mgid.com", "juicyads.com", "trafficjunky.net", "adsterra.com", "hilltopads.net",
+                  "clickadu.com", "richpush.co", "pushame.com", "revcontent.com", "pubmatic.com", "criteo.com",
+                  "rubiconproject.com", "openx.net", "bidswitch.net", "amazon-adsystem.com", "adroll.com",
+                  "smartadserver.com", "yieldmo.com", "sharethrough.com", "adsafeprotected.com", "moatads.com"
+              ));
+
+              public static void notifyVpnState(final boolean running) {
+                  MainActivity act = activeInstance; if (act == null) return;
+                  act.runOnUiThread(() -> { act.updateAdBtnVisual(); if (act.appWebView != null) act.appWebView.evaluateJavascript("window.__onVpnStateChanged && window.__onVpnStateChanged(" + running + ");", null); });
+              }
+              public static void dispatchMediaAction(final String action) {
+                  MainActivity act = activeInstance; if (act == null || act.appWebView == null) return;
+                  act.runOnUiThread(() -> act.appWebView.evaluateJavascript("window.__onMediaAction && window.__onMediaAction('" + action + "');", null));
+              }
+
+              private boolean isCurrentSiteWhitelisted() {
+                  try { String u = browserWebView != null ? browserWebView.getUrl() : null; if (u == null) return false; String h = Uri.parse(u).getHost(); return h != null && adWhitelist.contains(h.toLowerCase(Locale.US)); } catch (Exception e) { return false; }
+              }
+              private boolean isAdUrl(String host, String url) {
+                  if (host == null) return false;
+                  String h = host.toLowerCase(Locale.US); if (adWhitelist.contains(h)) return false;
+                  for (String d : AD_DOMAINS) if (h.equals(d) || h.endsWith("." + d)) return true;
+                  String u = url.toLowerCase(Locale.US); return u.contains("/ads/") || u.contains("popunder") || u.contains("banner_ad") || u.contains("googlesyndication");
+              }
+
+              private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+              private GradientDrawable pillBg(int fill, int stroke, int radDp) { GradientDrawable d = new GradientDrawable(); d.setColor(fill); d.setCornerRadius(dp(radDp)); if (stroke != 0) d.setStroke(dp(1), stroke); return d; }
+              private Button makeBtn(String label, int bg, int textColor) {
+                  Button b = new Button(this); b.setText(label); b.setAllCaps(false); b.setTextColor(textColor); b.setTextSize(11.5f);
+                  b.setBackground(pillBg(bg, Color.parseColor("#2a1f3d"), 9)); b.setPadding(dp(7), dp(4), dp(7), dp(4));
+                  b.setMinHeight(0); b.setMinimumHeight(dp(32)); b.setMinWidth(0); b.setMinimumWidth(dp(30)); return b;
+              }
+              private void doHaptic(String type) {
+                  try {
+                      Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE); if (v == null || !v.hasVibrator()) return;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          if ("success".equals(type)) v.vibrate(VibrationEffect.createWaveform(new long[]{0, 14, 30, 20}, new int[]{0, 90, 0, 140}, -1));
+                          else if ("error".equals(type)) v.vibrate(VibrationEffect.createWaveform(new long[]{0, 28, 35, 28}, new int[]{0, 160, 0, 160}, -1));
+                          else if ("medium".equals(type)) v.vibrate(VibrationEffect.createOneShot(18, 110));
+                          else v.vibrate(VibrationEffect.createOneShot(10, 65));
+                      } else v.vibrate("medium".equals(type) ? 18 : 10);
+                  } catch (Throwable ignored) {}
+              }
+              private void updateAdBtnVisual() {
+                  if (adBtn == null) return;
+                  boolean active = (optAdBlock || AdBlockVpnService.isRunning) && !isCurrentSiteWhitelisted();
+                  adBtn.setBackground(pillBg(Color.parseColor(active ? "#10b981" : "#1a1229"), Color.parseColor(active ? "#34d399" : "#2a1f3d"), 9));
+                  adBtn.setTextColor(active ? Color.WHITE : Color.parseColor("#9a8fb0"));
+              }
+              private void updateTabBtn() { if (tabCountBtn != null) tabCountBtn.setText("[" + Math.max(1, tabUrls.size()) + "]"); }
+
+              private void toggleAdGuardVpn() {
+                  if (AdBlockVpnService.isRunning) {
+                      optAdBlock = false; Intent i = new Intent(this, AdBlockVpnService.class); i.setAction("STOP"); startService(i);
+                      applyCosmeticAdBlock(false); updateAdBtnVisual(); Toast.makeText(this, "🛡️ AdGuard VPN Kapatıldı", Toast.LENGTH_SHORT).show();
+                  } else {
+                      optAdBlock = true; applyCosmeticAdBlock(true);
+                      Intent prep = VpnService.prepare(this);
+                      if (prep != null) startActivityForResult(prep, VPN_REQ);
+                      else { Intent svc = new Intent(this, AdBlockVpnService.class); if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc); }
+                      updateAdBtnVisual();
                   }
               }
 
-              public static void dispatchMediaAction(String act) {
-                  MainActivity instance = instanceRef != null ? instanceRef.get() : null;
-                  if (instance != null && instance.webView != null) {
-                      instance.runOnUiThread(() -> instance.webView.evaluateJavascript("window.__onMediaAction && window.__onMediaAction('" + act + "');", null));
-                  }
+              private String extractIncomingShareText(Intent intent) {
+                  if (intent == null) return null;
+                  String act = intent.getAction();
+                  if (Intent.ACTION_PROCESS_TEXT.equals(act)) { CharSequence cs = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT); if (cs != null && cs.length() > 0) return cs.toString(); }
+                  else if (Intent.ACTION_SEND.equals(act) && "text/plain".equals(intent.getType())) { String s = intent.getStringExtra(Intent.EXTRA_TEXT); if (s != null && !s.trim().isEmpty()) return s; }
+                  return null;
+              }
+              private void deliverShareTextToJs(final String txt) {
+                  if (txt == null || txt.trim().isEmpty() || appWebView == null) return;
+                  final String b64 = Base64.encodeToString(txt.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                  runOnUiThread(() -> { if (browserRoot != null) browserRoot.setVisibility(View.GONE); appWebView.evaluateJavascript("window.__onExternalShareText && window.__onExternalShareText('" + b64 + "');", null); });
               }
 
-              @Override
-              @SuppressLint("SetJavaScriptEnabled")
-              protected void onCreate(Bundle savedInstanceState) {
+              private void importExternalUri(final Uri uri) {
+                  if (uri == null || appWebView == null) return;
+                  new Thread(() -> {
+                      try {
+                          String fname = "kitap.epub";
+                          try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+                              if (c != null && c.moveToFirst()) { int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME); if (idx >= 0) fname = c.getString(idx); }
+                          } catch (Throwable ignored) {}
+                          ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                          try (InputStream is = getContentResolver().openInputStream(uri)) {
+                              if (is == null) return;
+                              byte[] buf = new byte[8192]; int n; while ((n = is.read(buf)) > 0) baos.write(buf, 0, n);
+                          }
+                          final String fn64 = Base64.encodeToString(fname.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          final String b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                          runOnUiThread(() -> {
+                              if (browserRoot != null) browserRoot.setVisibility(View.GONE);
+                              appWebView.evaluateJavascript("window.__onNativeFileImport && window.__onNativeFileImport('" + fn64 + "','" + b64 + "',true);", null);
+                          });
+                      } catch (Throwable e) { runOnUiThread(() -> Toast.makeText(this, "Dosya açılamadı: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
+                  }).start();
+              }
+
+              private void logBrowserVisitToJs(final String url, final String title) {
+                  if (url == null || !url.startsWith("http") || appWebView == null) return;
+                  final String u64 = Base64.encodeToString(url.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                  final String t64 = Base64.encodeToString((title == null ? url : title).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                  runOnUiThread(() -> appWebView.evaluateJavascript("window.__onBrowserVisit && window.__onBrowserVisit('" + u64 + "','" + t64 + "');", null));
+              }
+
+              @Override protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  instanceRef = new WeakReference<>(this);
-
-                  requestWindowFeature(Window.FEATURE_NO_TITLE);
-                  getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-
-                  FrameLayout root = new FrameLayout(this);
-                  webView = new WebView(this);
-                  root.addView(webView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-                  browserContainer = new FrameLayout(this);
-                  browserContainer.setVisibility(View.GONE);
-                  root.addView(browserContainer, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-                  setContentView(root);
-
-                  WebSettings ws = webView.getSettings();
-                  ws.setJavaScriptEnabled(true);
-                  ws.setDomStorageEnabled(true);
-                  ws.setAllowFileAccess(true);
-                  ws.setAllowContentAccess(true);
-                  ws.setDatabaseEnabled(true);
-                  ws.setMediaPlaybackRequiresUserGesture(false);
-
-                  webView.addJavascriptInterface(new JSBridge(), "AndroidBridge");
-                  webView.setWebChromeClient(new WebChromeClient() {
-                      @Override
-                      public boolean onShowFileChooser(WebView wv, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
-                          if (MainActivity.this.filePathCallback != null) MainActivity.this.filePathCallback.onReceiveValue(null);
-                          MainActivity.this.filePathCallback = filePathCallback;
-                          Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                          i.addCategory(Intent.CATEGORY_OPENABLE);
-                          i.setType("*/*");
-                          startActivityForResult(Intent.createChooser(i, "Dosya Seç"), REQ_FILE);
-                          return true;
-                      }
-                  });
-                  webView.setWebViewClient(new WebViewClient() {
-                      @Override
-                      public void onPageFinished(WebView view, String url) {
-                          super.onPageFinished(view, url);
-                          handleIntent(getIntent());
-                      }
-                  });
-
-                  webView.loadUrl("file:///android_asset/index.html");
-                  tabUrls.add("https://www.google.com");
-                  tabTitles.add("Google");
-              }
-
-              @Override
-              protected void onNewIntent(Intent intent) {
-                  super.onNewIntent(intent);
-                  setIntent(intent);
-                  handleIntent(intent);
-              }
-
-              private void handleIntent(Intent intent) {
-                  if (intent == null || webView == null) return;
-                  String sc = intent.getStringExtra("shortcut");
-                  if (sc != null) {
-                      webView.evaluateJavascript("window.__handleShortcut && window.__onShortcut('" + sc + "');", null);
+                  activeInstance = this;
+                  getWindow().setStatusBarColor(Color.parseColor("#06040b"));
+                  getWindow().setNavigationBarColor(Color.parseColor("#06040b"));
+                  if (getIntent() != null) {
+                      pendingShortcut = getIntent().getStringExtra("shortcut");
+                      pendingShareText = extractIncomingShareText(getIntent());
+                      if (Intent.ACTION_VIEW.equals(getIntent().getAction()) && getIntent().getData() != null) pendingOpenFileUri = getIntent().getData();
                   }
-                  Uri uri = intent.getData();
-                  if (uri != null) {
-                      try {
-                          InputStream is = getContentResolver().openInputStream(uri);
-                          if (is != null) {
-                              ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                              byte[] buf = new byte[8192];
-                              int r;
-                              while ((r = is.read(buf)) != -1) baos.write(buf, 0, r);
-                              is.close();
-                              String b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
-                              String fn = uri.getLastPathSegment();
-                              if (fn == null) fn = "imported_file";
-                              String fn64 = Base64.encodeToString(fn.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-                              webView.evaluateJavascript("window.__onNativeFileImport && window.__onNativeFileImport('" + fn64 + "','" + b64 + "', true);", null);
-                          }
-                      } catch (Exception e) {
-                          Toast.makeText(this, "Dosya okuma hatası: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                      }
+                  if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                      requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIF_REQ);
                   }
-              }
+                  tabUrls.add("https://www.google.com"); tabTitles.add("Google");
 
-              private class JSBridge {
-                  @JavascriptInterface
-                  public void syncConfig(String jsonStr) {
-                      try {
-                          JSONObject o = new JSONObject(jsonStr);
-                          SharedPreferences sp = getSharedPreferences("cai_cfg", MODE_PRIVATE);
-                          SharedPreferences.Editor ed = sp.edit();
-                          if (o.has("apiKey")) ed.putString("apiKey", o.getString("apiKey"));
-                          if (o.has("baseUrl")) ed.putString("baseUrl", o.getString("baseUrl"));
-                          if (o.has("model")) ed.putString("model", o.getString("model"));
-                          if (o.has("visionModel")) ed.putString("visionModel", o.getString("visionModel"));
-                          if (o.has("tgtLang")) ed.putString("tgtLang", o.getString("tgtLang"));
-                          if (o.has("mangaFont")) ed.putString("mangaFont", o.getString("mangaFont"));
-                          if (o.has("mangaFontScale")) ed.putFloat("mangaFontScale", (float) o.getDouble("mangaFontScale"));
-                          if (o.has("mangaBgAlpha")) ed.putFloat("mangaBgAlpha", (float) o.getDouble("mangaBgAlpha"));
-                          if (o.has("mangaBorder")) ed.putString("mangaBorder", o.getString("mangaBorder"));
-                          if (o.has("twInfinite")) ed.putBoolean("twInfinite", o.getBoolean("twInfinite"));
-                          if (o.has("twUnlockCopy")) ed.putBoolean("twUnlockCopy", o.getBoolean("twUnlockCopy"));
-                          if (o.has("twAntiPopup")) ed.putBoolean("twAntiPopup", o.getBoolean("twAntiPopup"));
-                          ed.apply();
-                      } catch (Exception ignored) {}
-                  }
-
-                  @JavascriptInterface
-                  public void setKeepScreen(boolean enable) {
-                      runOnUiThread(() -> {
-                          if (enable) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                          else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                      });
-                  }
-
-                  @JavascriptInterface
-                  public void setBrightness(float val) {
-                      runOnUiThread(() -> {
-                          WindowManager.LayoutParams lp = getWindow().getAttributes();
-                          lp.screenBrightness = Math.max(0.01f, Math.min(1.0f, val));
-                          getWindow().setAttributes(lp);
-                      });
-                  }
-
-                  @JavascriptInterface
-                  public void syncMediaNotif(boolean active, String title, String sub) {
-                      Intent i = new Intent(MainActivity.this, MediaPlaybackService.class);
-                      if (!active) {
-                          i.setAction("STOP");
-                          startService(i);
-                      } else {
-                          i.putExtra("title", title);
-                          i.putExtra("sub", sub);
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i); else startService(i);
-                      }
-                  }
-
-                  @JavascriptInterface
-                  public void startFloatingOverlay() {
-                      runOnUiThread(() -> {
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(MainActivity.this)) {
-                              Intent intent = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
-                              startActivity(intent);
-                              Toast.makeText(MainActivity.this, "Lütfen Yüzen Çeviri için 'Üstte Gösterim' izni verin.", Toast.LENGTH_LONG).show();
-                              return;
-                          }
-                          MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-                          if (mpm != null) startActivityForResult(mpm.createScreenCaptureIntent(), REQ_OVERLAY);
-                      });
-                  }
-
-                  @JavascriptInterface
-                  public void stopFloatingOverlay() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, OverlayService.class); i.setAction("STOP"); startService(i); }); }
-
-                  @JavascriptInterface
-                  public void toggleVpn() {
-                      runOnUiThread(() -> {
-                          if (AdBlockVpnService.isRunning) {
-                              Intent s = new Intent(MainActivity.this, AdBlockVpnService.class); s.setAction("STOP"); startService(s);
-                          } else {
-                              Intent vpnIntent = VpnService.prepare(MainActivity.this);
-                              if (vpnIntent != null) startActivity(vpnIntent);
-                              else {
-                                  Intent svc = new Intent(MainActivity.this, AdBlockVpnService.class);
-                                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
-                              }
-                          }
-                      });
-                  }
-
-                  @JavascriptInterface
-                  public void openBrowserUrl(String url) { runOnUiThread(() -> loadInBrowser(url)); }
-
-                  @JavascriptInterface
-                  public void closeBrowser() { runOnUiThread(() -> { if (browserContainer != null) browserContainer.setVisibility(View.GONE); }); }
-              }
-
-              @Override
-              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-                  super.onActivityResult(requestCode, resultCode, data);
-                  if (requestCode == REQ_OVERLAY && resultCode == RESULT_OK && data != null) {
-                      Intent svc = new Intent(this, OverlayService.class); svc.putExtra("code", resultCode); svc.putExtra("data", data);
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
-                  } else if (requestCode == REQ_FILE) {
-                      if (filePathCallback == null) return;
-                      Uri[] res = null;
-                      if (resultCode == RESULT_OK && data != null && data.getData() != null) res = new Uri[]{data.getData()};
-                      filePathCallback.onReceiveValue(res); filePathCallback = null;
-                  }
-              }
-
-              private void loadInBrowser(String url) {
-                  if (browserContainer.getChildCount() == 0) buildRealBrowserUI();
-                  browserContainer.setVisibility(View.VISIBLE);
-                  tabUrls.set(activeTabIdx, url);
-                  updateTabBtn();
-                  if (realBrowser != null) realBrowser.loadUrl(url);
-              }
-
-              @SuppressLint("SetJavaScriptEnabled")
-              private void buildRealBrowserUI() {
-                  browserContainer.removeAllViews();
-                  LinearLayout layout = new LinearLayout(this); layout.setOrientation(LinearLayout.VERTICAL);
-                  browserHeader = new LinearLayout(this); browserHeader.setOrientation(LinearLayout.HORIZONTAL); browserHeader.setPadding(12, 10, 12, 10); browserHeader.setBackgroundColor(0xFF090512);
-                  android.widget.Button btnBack = new android.widget.Button(this); btnBack.setText("◀"); btnBack.setTextColor(0xFFFFFFFF); btnBack.setBackgroundColor(0x00000000);
-                  android.widget.Button btnNext = new android.widget.Button(this); btnNext.setText("▶"); btnNext.setTextColor(0xFFFFFFFF); btnNext.setBackgroundColor(0x00000000);
-                  urlTitle = new TextView(this); urlTitle.setTextColor(0xFFFFFFFF); urlTitle.setTextSize(13f); urlTitle.setSingleLine(true); urlTitle.setPadding(12, 0, 12, 0);
-                  tabBtn = new TextView(this); tabBtn.setText("[1]"); tabBtn.setTextColor(0xFFA855F7); tabBtn.setTextSize(14f); tabBtn.setPadding(10, 0, 10, 0);
-                  android.widget.Button btnClose = new android.widget.Button(this); btnClose.setText("✕"); btnClose.setTextColor(0xFFF43F5E); btnClose.setBackgroundColor(0x00000000);
-
-                  btnBack.setOnClickListener(v -> { if (realBrowser != null && realBrowser.canGoBack()) realBrowser.goBack(); });
-                  btnNext.setOnClickListener(v -> { if (realBrowser != null && realBrowser.canGoForward()) realBrowser.goForward(); });
-                  tabBtn.setOnClickListener(v -> showTabDialog());
-                  btnClose.setOnClickListener(v -> browserContainer.setVisibility(View.GONE));
-
-                  LinearLayout.LayoutParams lpT = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-                  browserHeader.addView(btnBack, new LinearLayout.LayoutParams(dp(36), dp(36)));
-                  browserHeader.addView(btnNext, new LinearLayout.LayoutParams(dp(36), dp(36)));
-                  browserHeader.addView(urlTitle, lpT);
-                  browserHeader.addView(tabBtn, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(36)));
-                  browserHeader.addView(btnClose, new LinearLayout.LayoutParams(dp(36), dp(36)));
-                  layout.addView(browserHeader, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT));
-
-                  realBrowser = new WebView(this);
-                  WebSettings ws = realBrowser.getSettings(); ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setAllowFileAccess(true);
-                  realBrowser.setWebViewClient(new WebViewClient() {
-                      @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return false; }
+                  FrameLayout root = new FrameLayout(this); root.setBackgroundColor(Color.parseColor("#06040b"));
+                  appWebView = new WebView(this);
+                  WebSettings as = appWebView.getSettings();
+                  as.setJavaScriptEnabled(true); as.setDomStorageEnabled(true); as.setDatabaseEnabled(true);
+                  as.setAllowFileAccess(true); as.setAllowFileAccessFromFileURLs(true); as.setAllowUniversalAccessFromFileURLs(true);
+                  as.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                  appWebView.addJavascriptInterface(new AppBridge(), "AndroidBridge");
+                  appWebView.setWebViewClient(new WebViewClient() {
                       @Override public void onPageFinished(WebView view, String url) {
-                          super.onPageFinished(view, url);
-                          if (urlTitle != null) urlTitle.setText(view.getTitle() != null ? view.getTitle() : url);
-                          tabUrls.set(activeTabIdx, url); tabTitles.set(activeTabIdx, view.getTitle() != null ? view.getTitle() : url); updateTabBtn();
-                          injectBrowserTweaks();
-                      }
-                      @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                          if (AdBlockVpnService.isRunning) {
-                              String host = request.getUrl().getHost();
-                              if (host != null && (host.contains("doubleclick.net") || host.contains("google-analytics.com") || host.contains("googlesyndication.com") || host.contains("adservice"))) {
-                                  return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
-                              }
-                          }
-                          return super.shouldInterceptRequest(view, request);
+                          if (pendingShortcut != null) { final String sc = pendingShortcut; pendingShortcut = null; new Handler(Looper.getMainLooper()).postDelayed(() -> appWebView.evaluateJavascript("window.__onAppShortcut && window.__onAppShortcut('" + sc + "');", null), 300); }
+                          if (pendingShareText != null) { final String st = pendingShareText; pendingShareText = null; new Handler(Looper.getMainLooper()).postDelayed(() -> deliverShareTextToJs(st), 350); }
+                          if (pendingOpenFileUri != null) { final Uri fu = pendingOpenFileUri; pendingOpenFileUri = null; new Handler(Looper.getMainLooper()).postDelayed(() -> importExternalUri(fu), 400); }
                       }
                   });
-                  layout.addView(realBrowser, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
-                  browserContainer.addView(layout, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  appWebView.setWebChromeClient(new WebChromeClient() {
+                      @Override public boolean onShowFileChooser(WebView wv, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                          if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                          filePathCallback = cb;
+                          Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*"); i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                          startActivityForResult(Intent.createChooser(i, "Dosya Seç"), FILE_REQ); return true;
+                      }
+                  });
+                  appWebView.loadUrl("file:///android_asset/index.html");
+                  root.addView(appWebView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+                  browserRoot = new FrameLayout(this); browserRoot.setVisibility(View.GONE); browserRoot.setBackgroundColor(Color.parseColor("#06040b"));
+                  browserContainer = new LinearLayout(this); browserContainer.setOrientation(LinearLayout.VERTICAL);
+
+                  LinearLayout topBar = new LinearLayout(this); topBar.setOrientation(LinearLayout.HORIZONTAL); topBar.setGravity(Gravity.CENTER_VERTICAL); topBar.setBackgroundColor(Color.parseColor("#0e0918")); topBar.setPadding(dp(4), dp(5), dp(4), dp(5));
+                  Button closeBr = makeBtn("←", Color.parseColor("#161024"), Color.WHITE); closeBr.setOnClickListener(v -> browserRoot.setVisibility(View.GONE));
+                  Button backBtn = makeBtn("◀", Color.parseColor("#161024"), Color.WHITE); backBtn.setOnClickListener(v -> { if (browserWebView.canGoBack()) browserWebView.goBack(); });
+                  urlBar = new EditText(this); urlBar.setHint("Ara veya URL..."); urlBar.setHintTextColor(Color.parseColor("#9287aa")); urlBar.setTextColor(Color.WHITE); urlBar.setTextSize(12.5f); urlBar.setSingleLine(true); urlBar.setImeOptions(EditorInfo.IME_ACTION_GO);
+                  urlBar.setBackground(pillBg(Color.parseColor("#06040b"), Color.parseColor("#261c3a"), 16)); urlBar.setPadding(dp(10), dp(5), dp(10), dp(5));
+                  urlBar.setOnEditorActionListener((v, actionId, ev) -> { if (actionId == EditorInfo.IME_ACTION_GO || (ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER)) { loadInBrowser(urlBar.getText().toString()); return true; } return false; });
+                  tabCountBtn = makeBtn("[1]", Color.parseColor("#161024"), Color.parseColor("#c4b5fd")); tabCountBtn.setOnClickListener(v -> showTabsDialog());
+                  adBtn = makeBtn("🛡️", Color.parseColor("#161024"), Color.parseColor("#9287aa")); adBtn.setOnClickListener(v -> toggleAdGuardVpn());
+                  Button menuBtn = makeBtn("⚙", Color.parseColor("#161024"), Color.parseColor("#c4b5fd")); menuBtn.setOnClickListener(v -> showBrowserMenu());
+
+                  LinearLayout.LayoutParams lpBtn = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT); lpBtn.setMargins(dp(2), 0, dp(2), 0);
+                  LinearLayout.LayoutParams lpUrl = new LinearLayout.LayoutParams(0, dp(33), 1f); lpUrl.setMargins(dp(3), 0, dp(3), 0);
+                  topBar.addView(closeBr, lpBtn); topBar.addView(backBtn, lpBtn); topBar.addView(urlBar, lpUrl); topBar.addView(tabCountBtn, lpBtn); topBar.addView(adBtn, lpBtn); topBar.addView(menuBtn, lpBtn);
+                  browserContainer.addView(topBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                  pageProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); pageProgress.setMax(100); pageProgress.setVisibility(View.GONE);
+                  LayerDrawable ld = new LayerDrawable(new android.graphics.drawable.Drawable[]{ new ColorDrawable(Color.parseColor("#140d22")), new ClipDrawable(new ColorDrawable(Color.parseColor("#a855f7")), Gravity.START, ClipDrawable.HORIZONTAL) });
+                  ld.setId(0, android.R.id.background); ld.setId(1, android.R.id.progress); pageProgress.setProgressDrawable(ld);
+                  browserContainer.addView(pageProgress, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(3)));
+
+                  findBar = new LinearLayout(this); findBar.setOrientation(LinearLayout.HORIZONTAL); findBar.setGravity(Gravity.CENTER_VERTICAL); findBar.setBackgroundColor(Color.parseColor("#161024")); findBar.setPadding(dp(6), dp(4), dp(6), dp(4)); findBar.setVisibility(View.GONE);
+                  findInput = new EditText(this); findInput.setHint("Sayfada ara..."); findInput.setHintTextColor(Color.parseColor("#9287aa")); findInput.setTextColor(Color.WHITE); findInput.setTextSize(12.5f); findInput.setSingleLine(true);
+                  findInput.setBackground(pillBg(Color.parseColor("#06040b"), Color.parseColor("#392a57"), 10)); findInput.setPadding(dp(8), dp(4), dp(8), dp(4));
+                  findInput.setOnEditorActionListener((v, id, ev) -> { browserWebView.findAllAsync(findInput.getText().toString()); return true; });
+                  Button findPrev = makeBtn("▲", Color.parseColor("#201733"), Color.WHITE); findPrev.setOnClickListener(v -> browserWebView.findNext(false));
+                  Button findNext = makeBtn("▼", Color.parseColor("#201733"), Color.WHITE); findNext.setOnClickListener(v -> browserWebView.findNext(true));
+                  Button findGo = makeBtn("Ara", Color.parseColor("#8b5cf6"), Color.WHITE); findGo.setOnClickListener(v -> browserWebView.findAllAsync(findInput.getText().toString()));
+                  Button findClose = makeBtn("✕", Color.parseColor("#3b1224"), Color.parseColor("#fda4af")); findClose.setOnClickListener(v -> { browserWebView.clearMatches(); findBar.setVisibility(View.GONE); });
+                  findBar.addView(findInput, new LinearLayout.LayoutParams(0, dp(32), 1f)); findBar.addView(findGo, lpBtn); findBar.addView(findPrev, lpBtn); findBar.addView(findNext, lpBtn); findBar.addView(findClose, lpBtn);
+                  browserContainer.addView(findBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                  statusBar = new TextView(this); statusBar.setTextColor(Color.parseColor("#c4b5fd")); statusBar.setBackgroundColor(Color.parseColor("#140d22")); statusBar.setTextSize(11.5f); statusBar.setPadding(dp(10), dp(4), dp(10), dp(4)); statusBar.setVisibility(View.GONE);
+                  browserContainer.addView(statusBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                  browserWebView = new WebView(this);
+                  WebSettings bs = browserWebView.getSettings();
+                  bs.setJavaScriptEnabled(true); bs.setDomStorageEnabled(true); bs.setDatabaseEnabled(true);
+                  bs.setSupportZoom(true); bs.setBuiltInZoomControls(true); bs.setDisplayZoomControls(false);
+                  bs.setUseWideViewPort(true); bs.setLoadWithOverviewMode(true); bs.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+                  mobileUA = bs.getUserAgentString().replace("; wv", "").replace("Version/4.0 ", ""); bs.setUserAgentString(mobileUA);
+
+                  CookieManager cm = CookieManager.getInstance(); cm.setAcceptCookie(true); cm.setAcceptThirdPartyCookies(browserWebView, true);
+                  browserWebView.addJavascriptInterface(new BrowserBridge(), "BrowserBridge");
+
+                  browserWebView.setOnLongClickListener(v -> {
+                      WebView.HitTestResult res = browserWebView.getHitTestResult();
+                      if (res != null && (res.getType() == WebView.HitTestResult.IMAGE_TYPE || res.getType() == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)) {
+                          final String imgUrl = res.getExtra();
+                          if (imgUrl != null && imgUrl.startsWith("http")) {
+                              String[] opts = {"💬 Bu Görseli Manga Olarak Çevir", "📷 Görseldeki Metni Oku (OCR)", "💾 Görseli İndir"};
+                              new AlertDialog.Builder(MainActivity.this).setTitle("Görsel İşlemleri").setItems(opts, (d, w) -> {
+                                  if (w == 0) fetchImageAndRoute(imgUrl, "manga");
+                                  else if (w == 1) fetchImageAndRoute(imgUrl, "ocr");
+                                  else fetchImageAndRoute(imgUrl, "save");
+                              }).show();
+                              return true;
+                          }
+                      }
+                      return false;
+                  });
+
+                  browserWebView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+                      String fname = URLUtil.guessFileName(url, contentDisposition, mimeType), low = fname.toLowerCase(Locale.US);
+                      if (low.endsWith(".epub") || low.endsWith(".pdf") || low.endsWith(".txt") || low.endsWith(".docx") || low.endsWith(".fb2") || low.endsWith(".mobi") || low.endsWith(".html") || low.endsWith(".cbz")) {
+                          Toast.makeText(this, "Kütüphaneye indiriliyor: " + fname, Toast.LENGTH_SHORT).show();
+                          downloadDirectlyToLibrary(url, fname, userAgent);
+                      } else startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                  });
+                  browserWebView.setWebChromeClient(new WebChromeClient() {
+                      @Override public void onProgressChanged(WebView view, int newProgress) {
+                          if (newProgress < 100) { pageProgress.setVisibility(View.VISIBLE); pageProgress.setProgress(newProgress); }
+                          else { pageProgress.setProgress(100); pageProgress.setVisibility(View.GONE); }
+                      }
+                  });
+                  browserWebView.setWebViewClient(new WebViewClient() {
+                      @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                          if ((optAdBlock || AdBlockVpnService.isRunning) && isAdUrl(req.getUrl().getHost(), req.getUrl().toString())) { blockedAdCount++; return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0])); }
+                          return super.shouldInterceptRequest(view, req);
+                      }
+                      @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                          String u = req.getUrl().toString();
+                          if ((optAdBlock || AdBlockVpnService.isRunning) && isAdUrl(req.getUrl().getHost(), u)) { blockedAdCount++; return true; }
+                          return !(u.startsWith("http://") || u.startsWith("https://"));
+                      }
+                      @Override public void onPageFinished(WebView view, String url) {
+                          urlBar.setText(url);
+                          String pageTitle = view.getTitle() != null && !view.getTitle().isEmpty() ? view.getTitle() : url;
+                          if (activeTabIdx >= 0 && activeTabIdx < tabUrls.size()) { tabUrls.set(activeTabIdx, url); tabTitles.set(activeTabIdx, pageTitle); }
+                          logBrowserVisitToJs(url, pageTitle);
+                          updateAdBtnVisual();
+                          injectBrowserHelpers();
+                          Integer savedY = tabScrollY.get(url);
+                          if (savedY != null && savedY > 0) view.postDelayed(() -> view.scrollTo(0, savedY), 350);
+                          if ((optAdBlock || AdBlockVpnService.isRunning) && !isCurrentSiteWhitelisted()) applyCosmeticAdBlock(true);
+                          if (optForceDark) applyForceDark(true);
+                          if (optAutoTrans) new Handler(Looper.getMainLooper()).postDelayed(() -> triggerPageExtract(), 900);
+                      }
+                  });
+                  browserContainer.addView(browserWebView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+                  LinearLayout botBar = new LinearLayout(this); botBar.setOrientation(LinearLayout.HORIZONTAL); botBar.setGravity(Gravity.CENTER_VERTICAL); botBar.setBackgroundColor(Color.parseColor("#0e0918")); botBar.setPadding(dp(5), dp(6), dp(5), dp(6));
+                  Button trBtn = makeBtn("🌐 Metin", Color.parseColor("#8b5cf6"), Color.WHITE); trBtn.setOnClickListener(v -> { doHaptic("light"); triggerPageExtract(); });
+                  Button mangaBtn = makeBtn("💬 Manga", Color.parseColor("#c026d3"), Color.WHITE); mangaBtn.setOnClickListener(v -> { doHaptic("light"); captureViewportForManga(null, false); });
+                  modeBtn = makeBtn("Çeviri", Color.parseColor("#161024"), Color.parseColor("#c4b5fd"));
+                  modeBtn.setOnClickListener(v -> {
+                      if (curTransMode.equals("tr")) { curTransMode = "bi"; modeBtn.setText("İki Dilli"); }
+                      else if (curTransMode.equals("bi")) { curTransMode = "orig"; modeBtn.setText("Orijinal"); }
+                      else { curTransMode = "tr"; modeBtn.setText("Çeviri"); }
+                      String toggleM = "document.querySelectorAll('.cai-mb').forEach(function(e){e.style.display='" + (curTransMode.equals("orig") ? "none" : "flex") + "';});";
+                      browserWebView.evaluateJavascript("window.__caiSetMode && window.__caiSetMode('" + curTransMode + "');" + toggleM, null);
+                  });
+                  Button openLibBtn = makeBtn("📚 Oku", Color.parseColor("#132b24"), Color.parseColor("#6ee7b7"));
+                  openLibBtn.setOnClickListener(v -> { browserRoot.setVisibility(View.GONE); appWebView.evaluateJavascript("window.__onNativeOpenInLibrary && window.__onNativeOpenInLibrary();", null); });
+
+                  LinearLayout.LayoutParams lpGrow = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); lpGrow.setMargins(dp(2), 0, dp(2), 0);
+                  botBar.addView(trBtn, lpGrow); botBar.addView(mangaBtn, lpGrow); botBar.addView(modeBtn, lpBtn); botBar.addView(openLibBtn, lpBtn);
+                  browserContainer.addView(botBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                  browserRoot.addView(browserContainer, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  root.addView(browserRoot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  setContentView(root);
               }
 
-              private void injectBrowserTweaks() {
-                  if (realBrowser == null) return;
-                  SharedPreferences sp = getSharedPreferences("cai_cfg", MODE_PRIVATE);
-                  boolean unlockCopy = sp.getBoolean("twUnlockCopy", false);
-                  boolean antiPopup = sp.getBoolean("twAntiPopup", false);
-                  boolean infinite = sp.getBoolean("twInfinite", false);
-                  String tgtCode = sp.getString("tgtCode", "tr");
-                  String tgtLang = sp.getString("tgtLang", "Türkçe");
-                  String mangaFont = sp.getString("mangaFont", "system-ui, sans-serif");
-                  float mangaFontScale = sp.getFloat("mangaFontScale", 1.0f);
-                  float mangaBgAlpha = sp.getFloat("mangaBgAlpha", 0.92f);
-                  String mangaBorder = sp.getString("mangaBorder", "#8b5cf6");
-
-                  StringBuilder js = new StringBuilder();
-                  js.append("(function(){ if(window.__cai_injected) return; window.__cai_injected=true;");
-                  if (unlockCopy) {
-                      js.append("var allowCopy=function(e){e.stopPropagation();};");
-                      js.append("['copy','cut','contextmenu','selectstart','mousedown'].forEach(function(evt){document.addEventListener(evt,allowCopy,true);});");
-                      js.append("document.body.style.userSelect='auto';document.body.style.webkitUserSelect='auto';");
-                  }
-                  if (antiPopup) {
-                      js.append("window.open=function(){return null;};");
-                  }
-                  if (infinite) {
-                      js.append("window.addEventListener('scroll',function(){if((window.innerHeight+window.scrollY)>=document.body.offsetHeight-400){window.dispatchEvent(new Event('cai_near_bottom'));}});");
-                  }
-                  js.append("var isMangaSite=/manga|manhua|manhwa|webtoon|comic|chap/i.test(location.href);");
-                  js.append("if(isMangaSite){");
-                  js.append("  var btn=document.createElement('button');btn.textContent='🎨 Manga Çevir';");
-                  js.append("  btn.style.cssText='position:fixed;bottom:24px;right:18px;z-index:999999;background:linear-gradient(135deg,#8b5cf6,#d946ef);color:#fff;font:700 13px/1 system-ui;padding:10px 16px;border:none;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,0.4);cursor:pointer;';");
-                  js.append("  btn.onclick=function(){");
-                  js.append("    btn.textContent='⏳ Görseller taranıyor...';");
-                  js.append("    var imgs=Array.from(document.querySelectorAll('img')).filter(function(i){return i.width>180&&i.height>180;});");
-                  js.append("    if(!imgs.length){ alert('Sayfada büyük manga görseli bulunamadı.'); btn.textContent='🎨 Manga Çevir'; return; }");
-                  js.append("    btn.textContent='⚡ ' + imgs.length + ' Görsel Çevriliyor...';");
-                  js.append("    imgs.forEach(function(img, idx){");
-                  js.append("      try{");
-                  js.append("        var cv=document.createElement('canvas');cv.width=img.naturalWidth||img.width;cv.height=img.naturalHeight||img.height;");
-                  js.append("        var ctx=cv.getContext('2d');ctx.drawImage(img,0,0);");
-                  js.append("        var b64=cv.toDataURL('image/jpeg',0.82).replace(/^data:image\\/jpeg;base64,/,'');");
-                  js.append("        fetch('" + sp.getString("baseUrl", "https://api.literouter.com/v1").replaceAll("/+$", "") + "/chat/completions',{");
-                  js.append("          method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer " + sp.getString("apiKey", "") + "'},");
-                  js.append("          body:JSON.stringify({model:'" + sp.getString("visionModel", sp.getString("model", "")) + "',temperature:0.2,messages:[{role:'system',content:'Görseldeki manga baloncuklarını tespit et ve çevir. JSON: [{\"x\":10,\"y\":20,\"w\":30,\"h\":15,\"tr\":\"çeviri\"}]. Hedef dil: " + tgtLang + "'},{role:'user',content:[{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+b64}}]}]})");
-                  js.append("        }).then(function(r){return r.json();}).then(function(d){");
-                  js.append("          var raw=d.choices[0].message.content.replace(/```json|```/g,'').trim();");
-                  js.append("          var s=raw.indexOf('['),e=raw.lastIndexOf(']');if(s>=0&&e>s) raw=raw.substring(s,e+1);");
-                  js.append("          var bubbles=JSON.parse(raw);");
-                  js.append("          if(!bubbles||!bubbles.length) return;");
-                  js.append("          var p=img.parentElement;if(getComputedStyle(p).position==='static') p.style.position='relative';");
-                  js.append("          var iw=img.offsetWidth, ih=img.offsetHeight;");
-                  js.append("          var isTr = true;");
-                  js.append("          var alphaStr = '" + mangaBgAlpha + "';");
-                  js.append("          bubbles.forEach(function(b){");
-                  js.append("            var bx=Math.round((b.x/100)*iw), by=Math.round((b.y/100)*ih), bw=Math.round((b.w/100)*iw), bh=Math.round((b.h/100)*ih);");
-                  js.append("            var fs=Math.max(10, Math.round(13 * " + mangaFontScale + " * (bw/180)));");
-                  js.append("            var d=document.createElement('div');d.className='cai-manga-bubble';");
-                  js.append("            var bg='#090512', fg='#ffffff', bd='1px solid " + mangaBorder + "', halo='rgba(139,92,246,0.35)', rad='12px';");
-                  js.append("            d.style.cssText='position:absolute;left:'+bx+'px;top:'+by+'px;width:'+bw+'px;min-height:'+bh+'px;background:'+bg+';color:'+fg+';border:'+bd+';border-radius:'+rad+';padding:8px 10px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;font:700 '+fs+'px/1.28 " + mangaFont + ";box-shadow:0 0 10px 6px '+halo+',0 4px 16px rgba(0,0,0,0.62);pointer-events:auto;overflow-wrap:anywhere;hyphens:auto;opacity:' + alphaStr + ';touch-action:none;user-select:none;';");
-                  js.append("            var sp=document.createElement('span');sp.className='cai-mb-t';sp.textContent=b.tr;d.appendChild(sp);");
-                  js.append("            var tag=document.createElement('span');tag.textContent=isTr?'" + tgtCode + "':'ORİJ';tag.style.cssText='position:absolute;bottom:-8px;left:6px;font:800 8.5px/1 system-ui;padding:2px 5px;border-radius:999px;background:'+(isTr?'#8b5cf6':'#f59e0b')+';color:'+(isTr?'#fff':'#111')+';box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none;';d.appendChild(tag);");
-                  js.append("            var rt=document.createElement('button');rt.textContent='↻';rt.style.cssText='position:absolute;top:-8px;right:6px;font:800 10px/1 system-ui;padding:2px 5px;border-radius:999px;background:#3b82f6;color:#fff;border:none;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.5);';");
-                  js.append("            rt.onclick=function(e){ e.stopPropagation(); isTr=!isTr; sp.textContent=isTr?b.tr:(b.orig||b.tr); tag.textContent=isTr?'" + tgtCode + "':'ORİJ'; tag.style.background=isTr?'#8b5cf6':'#f59e0b'; tag.style.color=isTr?'#fff':'#111'; };");
-                  js.append("            d.appendChild(rt);");
-                  js.append("            p.appendChild(d);");
-                  js.append("          });");
-                  js.append("        }).catch(function(e){console.error(e);});");
-                  js.append("      }catch(err){console.error(err);}");
-                  js.append("    });");
-                  js.append("    btn.textContent='✅ Çeviri Tamamlandı!'; setTimeout(function(){ btn.textContent='🎨 Manga Çevir'; },3000);");
-                  js.append("  };");
-                  js.append("  document.body.appendChild(btn);");
-                  js.append("}");
-                  js.append("})();");
-                  realBrowser.evaluateJavascript(js.toString(), null);
+              private void fetchImageAndRoute(final String imgUrl, final String mode) {
+                  statusBar.setText("📷 Görsel indiriliyor…"); statusBar.setVisibility(View.VISIBLE);
+                  new Thread(() -> {
+                      try {
+                          HttpURLConnection conn = (HttpURLConnection) new URL(imgUrl).openConnection();
+                          conn.setRequestProperty("User-Agent", mobileUA);
+                          String ck = CookieManager.getInstance().getCookie(imgUrl); if (ck != null) conn.setRequestProperty("Cookie", ck);
+                          ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                          try (InputStream is = conn.getInputStream()) { byte[] buf = new byte[8192]; int n; while ((n = is.read(buf)) > 0) baos.write(buf, 0, n); }
+                          byte[] bytes = baos.toByteArray();
+                          if ("save".equals(mode)) { runOnUiThread(() -> { statusBar.setVisibility(View.GONE); saveBytesToDownloads("gorsel-" + System.currentTimeMillis() + ".jpg", bytes, "image/jpeg"); }); return; }
+                          final String b64 = Base64.encodeToString(bytes, Base64.NO_WRAP);
+                          runOnUiThread(() -> {
+                              if ("ocr".equals(mode)) {
+                                  browserRoot.setVisibility(View.GONE);
+                                  appWebView.evaluateJavascript("window.__onNativeImageOcr && window.__onNativeImageOcr('" + b64 + "');", null);
+                              } else {
+                                  statusBar.setText("💬 Görsel çevriliyor…");
+                                  appWebView.evaluateJavascript("window.__onNativeMangaCapture && window.__onNativeMangaCapture('" + b64 + "','');", null);
+                              }
+                          });
+                      } catch (Throwable e) { runOnUiThread(() -> statusBar.setText("❌ Görsel hatası: " + e.getMessage())); }
+                  }).start();
               }
 
-              private void updateTabBtn() { if (tabBtn != null) tabBtn.setText("[" + tabUrls.size() + "]"); }
-
-              private void showTabDialog() {
+              private void showTabsDialog() {
+                  if (browserWebView != null && browserWebView.getUrl() != null) tabScrollY.put(browserWebView.getUrl(), browserWebView.getScrollY());
                   List<String> labels = new ArrayList<>();
                   for (int i = 0; i < tabUrls.size(); i++) { String t = tabTitles.get(i); if (t.length() > 38) t = t.substring(0, 38) + "…"; labels.add((i == activeTabIdx ? "● " : "○ ") + t); }
                   labels.add("＋ Yeni Sekme Aç"); if (tabUrls.size() > 1) labels.add("✕ Aktif Sekmeyi Kapat");
-                  new android.app.AlertDialog.Builder(this).setTitle("Açık Sekmeler (" + tabUrls.size() + ")").setItems(labels.toArray(new String[0]), (d, w) -> {
+                  new AlertDialog.Builder(this).setTitle("Açık Sekmeler (" + tabUrls.size() + ")").setItems(labels.toArray(new String[0]), (d, w) -> {
                       if (w < tabUrls.size()) { activeTabIdx = w; loadInBrowser(tabUrls.get(w)); }
                       else if (w == tabUrls.size()) { tabUrls.add("https://www.google.com"); tabTitles.add("Yeni Sekme"); activeTabIdx = tabUrls.size() - 1; updateTabBtn(); loadInBrowser("https://www.google.com"); }
                       else if (tabUrls.size() > 1) { tabUrls.remove(activeTabIdx); tabTitles.remove(activeTabIdx); activeTabIdx = Math.max(0, activeTabIdx - 1); updateTabBtn(); loadInBrowser(tabUrls.get(activeTabIdx)); }
                   }).show();
               }
 
-              @Override protected void onNeedNewTab(String url) { tabUrls.add(url); tabTitles.add(url); activeTabIdx = tabUrls.size() - 1; updateTabBtn(); loadInBrowser(url); }
-              private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+              @Override protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  String sc = intent != null ? intent.getStringExtra("shortcut") : null;
+                  if (sc != null && appWebView != null) { browserRoot.setVisibility(View.GONE); appWebView.evaluateJavascript("window.__onAppShortcut && window.__onAppShortcut('" + sc + "');", null); }
+                  String shareTxt = extractIncomingShareText(intent); if (shareTxt != null) deliverShareTextToJs(shareTxt);
+                  if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) importExternalUri(intent.getData());
+              }
+
+              @Override protected void onResume() {
+                  super.onResume(); activeInstance = this; updateAdBtnVisual();
+                  if (appWebView != null) new Handler(Looper.getMainLooper()).postDelayed(() -> appWebView.evaluateJavascript("window.__onAppResume && window.__onAppResume();", null), 350);
+              }
+
+              @Override public void onPictureInPictureModeChanged(boolean isInPip, Configuration newConfig) {
+                  super.onPictureInPictureModeChanged(isInPip, newConfig);
+                  if (appWebView != null) appWebView.evaluateJavascript("window.__onPipChanged && window.__onPipChanged(" + isInPip + ");", null);
+              }
+
+              private void applyCosmeticAdBlock(boolean on) {
+                  String js = on ? "(function(){var s=document.getElementById('cai-adblock');if(!s){s=document.createElement('style');s.id='cai-adblock';s.textContent='ins.adsbygoogle,[id*=\"google_ads\"],[class*=\"ad-banner\"],[class*=\"adsbox\"],[id*=\"taboola\"],[class*=\"mgid\"],iframe[src*=\"ads\"],div[class*=\"popup-ad\"]{display:none!important}';document.head.appendChild(s);}})();" : "(function(){var s=document.getElementById('cai-adblock');if(s)s.remove();})();";
+                  browserWebView.evaluateJavascript(js, null);
+              }
+
+              private void showBrowserMenu() {
+                  boolean wl = isCurrentSiteWhitelisted();
+                  String[] items = {
+                      "📚 Kütüphanede Aç (Wiki & Sözlükle Oku)",
+                      "📦 Bu Sayfayı EPUB Olarak İndir",
+                      "⚡ Seri Bölüm İndirici (Otomatik Çek → Kütüphane)",
+                      "🔔 Bu Seriyi Yeni Bölüm Takibine Ekle",
+                      "🔍 Sayfada Ara (Find in Page)",
+                      "✂️ Alan Seç & Çevir (Manga)",
+                      "🖼️ Manga Paneli Kırp & Kaydet",
+                      "🧹 Tek Tık Sade Okuyucu Modu",
+                      (twInfinite ? "☑ " : "☐ ") + "♾️ Sonsuz Bölüm Kaydırma",
+                      (optAutoManga ? "☑ " : "☐ ") + "🔄 Webtoon Oto-Tarama",
+                      (optAutoTrans ? "☑ " : "☐ ") + "⚡ Otomatik Bölüm Çevirisi",
+                      (optForceDark ? "☑ " : "☐ ") + "🌙 Zorla Karanlık Mod",
+                      (optDesktop ? "☑ " : "☐ ") + "🖥️ Masaüstü Görünüm",
+                      (wl ? "✅ Bu Sitede Reklam Engelleyiciyi AÇ" : "🚫 Bu Sitede Reklam Engelleyiciyi Kapat") + " (" + blockedAdCount + ")",
+                      "↻ Sayfayı Yenile",
+                      "🗑️ Manga Baloncuklarını Temizle"
+                  };
+                  new AlertDialog.Builder(this).setTitle("Tarayıcı Araçları").setItems(items, (d, w) -> {
+                      switch (w) {
+                          case 0: browserRoot.setVisibility(View.GONE); appWebView.evaluateJavascript("window.__onNativeOpenInLibrary && window.__onNativeOpenInLibrary();", null); break;
+                          case 1: browserWebView.evaluateJavascript("(function(){var r=document.querySelector('article,main,.chapter-content,.entry-content,#chapter-content')||document.body;var t=document.title||'Sayfa';var txt=(r.innerText||'').trim();BrowserBridge.onExportPageEpub(t,location.href,txt);})();", null); break;
+                          case 2:
+                              String su = browserWebView.getUrl() != null ? browserWebView.getUrl() : "", st = browserWebView.getTitle() != null ? browserWebView.getTitle() : "Web Romanı";
+                              browserRoot.setVisibility(View.GONE);
+                              appWebView.evaluateJavascript("window.__onOpenScraperFromBrowser && window.__onOpenScraperFromBrowser('" + Base64.encodeToString(st.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP) + "','" + Base64.encodeToString(su.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP) + "');", null);
+                              break;
+                          case 3:
+                              String cu = browserWebView.getUrl() != null ? browserWebView.getUrl() : "", ct = browserWebView.getTitle() != null ? browserWebView.getTitle() : cu;
+                              appWebView.evaluateJavascript("window.__onAddWatchFromBrowser && window.__onAddWatchFromBrowser('" + Base64.encodeToString(ct.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP) + "','" + Base64.encodeToString(cu.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP) + "');", null);
+                              Toast.makeText(this, "🔔 Yeni bölüm takibine eklendi!", Toast.LENGTH_SHORT).show(); break;
+                          case 4: findBar.setVisibility(View.VISIBLE); findInput.requestFocus(); break;
+                          case 5: openBrowserRegionSelector(false); break;
+                          case 6: openBrowserRegionSelector(true); break;
+                          case 7: applyCleanReaderMode(); break;
+                          case 8: twInfinite = !twInfinite; browserWebView.evaluateJavascript("window.__caiInfinite=" + twInfinite + ";", null); break;
+                          case 9: optAutoManga = !optAutoManga; browserWebView.evaluateJavascript("window.__caiAutoManga=" + optAutoManga + ";", null); break;
+                          case 10: optAutoTrans = !optAutoTrans; break;
+                          case 11: optForceDark = !optForceDark; applyForceDark(optForceDark); break;
+                          case 12: optDesktop = !optDesktop; browserWebView.getSettings().setUserAgentString(optDesktop ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36" : mobileUA); browserWebView.reload(); break;
+                          case 13:
+                              try { String h = Uri.parse(browserWebView.getUrl()).getHost().toLowerCase(Locale.US); if (adWhitelist.contains(h)) { adWhitelist.remove(h); applyCosmeticAdBlock(true); } else { adWhitelist.add(h); applyCosmeticAdBlock(false); } updateAdBtnVisual(); browserWebView.reload(); } catch (Exception ignored) {}
+                              break;
+                          case 14: browserWebView.reload(); break;
+                          case 15: browserWebView.evaluateJavascript("var l=document.getElementById('cai-manga-layer');if(l)l.innerHTML='';", null); break;
+                      }
+                  }).show();
+              }
+
+              private void injectBrowserHelpers() {
+                  String js = "(function(){"
+                      + "window.__caiAutoManga=" + optAutoManga + ";window.__caiInfinite=" + twInfinite + ";"
+                      + (twUnlockCopy ? "var us=document.getElementById('cai-unlock');if(!us){us=document.createElement('style');us.id='cai-unlock';us.textContent='*{-webkit-user-select:text!important;user-select:text!important}';document.head.appendChild(us);document.oncopy=document.oncontextmenu=document.onselectstart=null;}" : "")
+                      + (twAntiPopup ? "var ap=document.getElementById('cai-antipop');if(!ap){ap=document.createElement('style');ap.id='cai-antipop';ap.textContent='[class*=\"paywall\"],[class*=\"modal-backdrop\"],[class*=\"cookie-banner\"],[class*=\"age-gate\"]{display:none!important}*{filter:none!important}';document.head.appendChild(ap);}" : "")
+                      + "if(window.__caiHelpersInit)return;window.__caiHelpersInit=1;"
+                      + "var lastHref=location.href, infBusy=false, infUrls=new Set([location.href]);"
+                      + "function findNextLink(doc,base){var best='',bs=0;doc.querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href')||'';if(!h||h[0]==='#'||h.indexOf('javascript:')===0)return;var abs='';try{abs=new URL(h,base).href;}catch(e){return;}if(infUrls.has(abs))return;var t=(a.textContent||'').trim().toLowerCase(),c=((a.className||'')+' '+(a.id||'')+' '+(a.getAttribute('rel')||'')).toLowerCase(),sc=0;if(a.getAttribute('rel')==='next')sc+=100;if(/next\\s*chap|sonraki\\s*bölüm/i.test(t))sc+=90;else if(/^(next|sonraki|›|»|→)$/i.test(t))sc+=75;if(/next[-_]?chap|btn[-_]?next/i.test(c))sc+=70;if(/prev|önceki|geri|home|comment/i.test(t+' '+c))sc-=120;if(sc>bs){bs=sc;best=abs;}});return bs>=65?best:'';}"
+                      + "function tryInfiniteAppend(){if(!window.__caiInfinite||infBusy)return;var nxt=findNextLink(document,location.href);if(!nxt)return;infBusy=true;fetch(nxt,{credentials:'include'}).then(function(r){return r.text();}).then(function(html){infUrls.add(nxt);var d=new DOMParser().parseFromString(html,'text/html');var root=d.querySelector('article,main,.chapter-content,.cha-words,#chapter-content,.entry-content,.reading-content')||d.body;var curRoot=document.querySelector('article,main,.chapter-content,.cha-words,#chapter-content,.entry-content,.reading-content')||document.body;var sep=document.createElement('div');sep.style.cssText='margin:28px 0 14px;padding:8px 12px;border-top:2px solid #8b5cf6;color:#c4b5fd;font:700 13px system-ui;text-align:center';sep.textContent='♾️ '+(d.querySelector('h1,h2')?.innerText||d.title||'Sonraki Bölüm');curRoot.appendChild(sep);var wrap=document.createElement('div');wrap.innerHTML=root.innerHTML;wrap.querySelectorAll('script,style,nav,aside,footer,.ads').forEach(function(e){e.remove();});curRoot.appendChild(wrap);try{history.replaceState(null,'',nxt);}catch(e){}window.__caiState=null;BrowserBridge.onTriggerTranslate();setTimeout(function(){infBusy=false;},2500);}).catch(function(){infBusy=false;});}"
+                      + "function onSpaChange(){if(location.href!==lastHref){lastHref=location.href;if(window.__caiState&&window.__caiState.els){for(var i=0;i<window.__caiState.els.length;i++){var el=window.__caiState.els[i];if(el&&el.hasAttribute('data-cai-id'))el.removeAttribute('data-cai-id');}}window.__caiState=null;var ml=document.getElementById('cai-manga-layer');if(ml)ml.innerHTML='';setTimeout(function(){BrowserBridge.onUrlChanged(location.href,document.title||'');},380);}}"
+                      + "var op=history.pushState;history.pushState=function(){var r=op.apply(this,arguments);onSpaChange();return r;};"
+                      + "var or=history.replaceState;history.replaceState=function(){var r=or.apply(this,arguments);onSpaChange();return r;};"
+                      + "window.addEventListener('popstate',onSpaChange);setInterval(onSpaChange,700);"
+                      + "var pb=document.createElement('div');pb.style.cssText='position:fixed;top:0;left:0;height:3px;width:0%;background:linear-gradient(90deg,#8b5cf6,#d946ef);z-index:2147483647;pointer-events:none;transition:width .1s;';document.documentElement.appendChild(pb);"
+                      + "var stTimer=null;window.addEventListener('scroll',function(){var h=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);var pct=Math.min(100,Math.round((window.scrollY/h)*100));pb.style.width=pct+'%';if(pct>=85)tryInfiniteAppend();if(!window.__caiAutoManga)return;clearTimeout(stTimer);stTimer=setTimeout(function(){BrowserBridge.onAutoMangaScrollStop();},1300);},{passive:true});"
+                      + "var selBtn=document.createElement('div');selBtn.id='cai-sel-pop';selBtn.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2147483646;display:none;background:#8b5cf6;color:#fff;padding:7px 13px;border-radius:999px;font:700 12.5px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.6);max-width:90vw;';selBtn.textContent='🌐 Seçimi Çevir';document.body.appendChild(selBtn);"
+                      + "var curSel='';document.addEventListener('selectionchange',function(){var s=(window.getSelection()+'').trim();if(s.length>1&&s.length<1200){curSel=s;selBtn.textContent='🌐 Seçimi Çevir';selBtn.style.display='block';}else if(selBtn.textContent==='🌐 Seçimi Çevir'){selBtn.style.display='none';}});"
+                      + "selBtn.onclick=function(){if(selBtn.textContent!=='🌐 Seçimi Çevir'){selBtn.style.display='none';return;}selBtn.textContent='⏳ Çevriliyor…';BrowserBridge.onQuickSelect(curSel);};"
+                      + "window.__caiShowQuickTrans=function(b64){try{var bin=atob(b64);var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);selBtn.style.borderRadius='14px';selBtn.style.background='#180f29';selBtn.style.border='1px solid #8b5cf6';selBtn.textContent=new TextDecoder().decode(bytes)+'  [✕]';selBtn.style.display='block';}catch(e){}};"
+                      + "})();";
+                  browserWebView.evaluateJavascript(js, null);
+              }
+
+              private void applyForceDark(boolean on) {
+                  String js = on ? "(function(){var s=document.getElementById('cai-dark');if(!s){s=document.createElement('style');s.id='cai-dark';s.textContent='html{filter:invert(0.92) hue-rotate(180deg)!important;background:#07050c!important}img,video,canvas,svg,iframe,.cai-mb,#cai-sel-pop{filter:invert(1) hue-rotate(180deg)!important}';document.head.appendChild(s);}})();" : "(function(){var s=document.getElementById('cai-dark');if(s)s.remove();})();";
+                  browserWebView.evaluateJavascript(js, null);
+              }
+
+              private void applyCleanReaderMode() {
+                  String js = "(function(){var root=document.querySelector('article,main,[role=main],.chapter-content,.cha-words,#chapter-content,.entry-content,.reading-content')||document.body;var title=document.querySelector('h1')?.innerText||document.title;var html=root.innerHTML;document.body.innerHTML='<div id=\"cai-cr-bar\" style=\"position:sticky;top:0;z-index:99;display:flex;gap:8px;align-items:center;padding:8px 12px;background:#120b1f;border-bottom:1px solid #2b1d45\"><button id=\"crFm\" style=\"background:#201733;color:#fff;border:1px solid #392a57;border-radius:8px;padding:5px 11px\">A-</button><button id=\"crFp\" style=\"background:#201733;color:#fff;border:1px solid #392a57;border-radius:8px;padding:5px 11px\">A+</button><button id=\"crTr\" style=\"margin-left:auto;background:#8b5cf6;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:700\">🌐 Bu Bölümü Çevir</button></div><div id=\"cai-cr-body\" style=\"max-width:740px;margin:0 auto;padding:20px 18px 70px;font:18px/1.85 Georgia,serif;color:#ece6f7\"><h2 style=\"color:#c084fc;margin-bottom:16px\">'+title+'</h2>'+html+'</div>';document.body.style.cssText='background:#07050c!important;color:#ece6f7!important;margin:0;padding:0';document.querySelectorAll('script,style,iframe,nav,aside,footer,form,.ads').forEach(function(e){e.remove();});var fs=18,bd=document.getElementById('cai-cr-body');document.getElementById('crFm').onclick=function(){fs=Math.max(13,fs-2);bd.style.fontSize=fs+'px';};document.getElementById('crFp').onclick=function(){fs=Math.min(30,fs+2);bd.style.fontSize=fs+'px';};document.getElementById('crTr').onclick=function(){BrowserBridge.onTriggerTranslate();};})();";
+                  browserWebView.evaluateJavascript(js, null);
+              }
+
+              private void openBrowserRegionSelector(final boolean saveAsPanel) {
+                  if (regionView != null) return;
+                  final RectF sel = new RectF();
+                  regionView = new View(this) {
+                      final Paint dim = new Paint(), box = new Paint(), txt = new Paint(Paint.ANTI_ALIAS_FLAG);
+                      { dim.setColor(Color.parseColor("#6607050c")); box.setColor(Color.parseColor(saveAsPanel ? "#34d399" : "#d946ef")); box.setStyle(Paint.Style.STROKE); box.setStrokeWidth(dp(3)); txt.setColor(Color.WHITE); txt.setTextSize(dp(15)); txt.setTextAlign(Paint.Align.CENTER); }
+                      @Override protected void onDraw(Canvas c) { c.drawRect(0, 0, getWidth(), getHeight(), dim); if (sel.width() > 5 && sel.height() > 5) c.drawRect(sel, box); else c.drawText(saveAsPanel ? "Kırpılacak paneli seç" : "Çevrilecek alanı seç", getWidth() / 2f, getHeight() / 2f, txt); }
+                      float sx, sy;
+                      @Override public boolean onTouchEvent(MotionEvent e) {
+                          if (e.getAction() == MotionEvent.ACTION_DOWN) { sx = e.getX(); sy = e.getY(); sel.set(sx, sy, sx, sy); invalidate(); return true; }
+                          if (e.getAction() == MotionEvent.ACTION_MOVE) { sel.set(Math.min(sx, e.getX()), Math.min(sy, e.getY()), Math.max(sx, e.getX()), Math.max(sy, e.getY())); invalidate(); return true; }
+                          if (e.getAction() == MotionEvent.ACTION_UP) {
+                              browserRoot.removeView(regionView); regionView = null;
+                              if (sel.width() > 30 && sel.height() > 30) { int[] bLoc = new int[2], rLoc = new int[2]; browserWebView.getLocationInWindow(bLoc); browserRoot.getLocationInWindow(rLoc); int dy = bLoc[1] - rLoc[1]; captureViewportForManga(new Rect((int) sel.left, Math.max(0, (int) sel.top - dy), (int) sel.right, Math.max(10, (int) sel.bottom - dy)), saveAsPanel); }
+                              return true;
+                          }
+                          return false;
+                      }
+                  };
+                  browserRoot.addView(regionView, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+              }
+
+              private void downloadDirectlyToLibrary(final String fileUrl, final String filename, final String ua) {
+                  new Thread(() -> {
+                      try {
+                          HttpURLConnection conn = (HttpURLConnection) new URL(fileUrl).openConnection();
+                          String cookies = CookieManager.getInstance().getCookie(fileUrl); if (cookies != null) conn.setRequestProperty("Cookie", cookies);
+                          if (ua != null) conn.setRequestProperty("User-Agent", ua);
+                          ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                          try (InputStream is = conn.getInputStream()) { byte[] buf = new byte[8192]; int n; while ((n = is.read(buf)) > 0) baos.write(buf, 0, n); }
+                          final String b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                          final String fn64 = Base64.encodeToString(filename.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          runOnUiThread(() -> appWebView.evaluateJavascript("window.__onNativeFileImport && window.__onNativeFileImport('" + fn64 + "','" + b64 + "',false);", null));
+                      } catch (Exception e) { runOnUiThread(() -> Toast.makeText(this, "İndirme hatası: " + e.getMessage(), Toast.LENGTH_LONG).show()); }
+                  }).start();
+              }
+
+              private void loadInBrowser(String input) {
+                  String q = input == null ? "" : input.trim(); if (q.isEmpty()) q = "https://www.google.com";
+                  String url = (q.startsWith("http://") || q.startsWith("https://")) ? q : (!q.contains(" ") && q.contains(".")) ? "https://" + q : "https://www.google.com/search?q=" + Uri.encode(q);
+                  urlBar.setText(url); browserWebView.loadUrl(url);
+              }
+
+              private void captureViewportForManga(final Rect crop, final boolean savePanelOnly) {
+                  final int w = browserWebView.getWidth(), h = browserWebView.getHeight(); if (w <= 0 || h <= 0) return;
+                  pendingCropRect = crop;
+                  if (!savePanelOnly) { statusBar.setText(crop != null ? "✂️ Seçili alan taranıyor…" : "💬 Manga ekranı taranıyor…"); statusBar.setVisibility(View.VISIBLE); }
+                  browserWebView.evaluateJavascript("document.querySelectorAll('.cai-mb').forEach(function(e){e.style.visibility='hidden';});", v -> new Handler(Looper.getMainLooper()).postDelayed(() -> doPixelCapture(w, h, crop, savePanelOnly), 80));
+              }
+
+              private void doPixelCapture(int w, int h, Rect crop, boolean savePanelOnly) {
+                  final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      int[] loc = new int[2]; browserWebView.getLocationInWindow(loc);
+                      try { PixelCopy.request(getWindow(), new Rect(loc[0], loc[1], loc[0] + w, loc[1] + h), bmp, res -> { restoreHiddenBubbles(); if (res == PixelCopy.SUCCESS) processCapturedBitmap(bmp, crop, savePanelOnly); else { bmp.recycle(); fallbackCanvasCapture(w, h, crop, savePanelOnly); } }, new Handler(Looper.getMainLooper())); }
+                      catch (Exception e) { bmp.recycle(); restoreHiddenBubbles(); fallbackCanvasCapture(w, h, crop, savePanelOnly); }
+                  } else { bmp.recycle(); restoreHiddenBubbles(); fallbackCanvasCapture(w, h, crop, savePanelOnly); }
+              }
+              private void fallbackCanvasCapture(int w, int h, Rect crop, boolean savePanelOnly) {
+                  try { Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(bmp); c.translate(-browserWebView.getScrollX(), -browserWebView.getScrollY()); browserWebView.draw(c); processCapturedBitmap(bmp, crop, savePanelOnly); }
+                  catch (Exception e) { statusBar.setText("❌ Ekran yakalanamadı: " + e.getMessage()); }
+              }
+              private void restoreHiddenBubbles() { browserWebView.evaluateJavascript("document.querySelectorAll('.cai-mb').forEach(function(e){e.style.visibility='visible';});", null); }
+
+              private void processCapturedBitmap(Bitmap bmp, Rect crop, boolean savePanelOnly) {
+                  Bitmap target = bmp, scaled = null;
+                  try {
+                      if (crop != null) { int x = Math.max(0, Math.min(crop.left, bmp.getWidth() - 2)), y = Math.max(0, Math.min(crop.top, bmp.getHeight() - 2)), cw = Math.max(2, Math.min(crop.width(), bmp.getWidth() - x)), ch = Math.max(2, Math.min(crop.height(), bmp.getHeight() - y)); target = Bitmap.createBitmap(bmp, x, y, cw, ch); bmp.recycle(); }
+                      if (savePanelOnly) { ByteArrayOutputStream baos = new ByteArrayOutputStream(); target.compress(Bitmap.CompressFormat.PNG, 100, baos); saveBytesToDownloads("manga-panel-" + System.currentTimeMillis() + ".png", baos.toByteArray(), "image/png"); target.recycle(); return; }
+                      if (lastCapturedBmp != null && !lastCapturedBmp.isRecycled()) lastCapturedBmp.recycle();
+                      lastCapturedBmp = target;
+                      scaled = target.getWidth() > 1080 ? Bitmap.createScaledBitmap(target, 1080, Math.round((float) target.getHeight() * 1080 / target.getWidth()), true) : target;
+                      ByteArrayOutputStream baos = new ByteArrayOutputStream(); scaled.compress(Bitmap.CompressFormat.JPEG, 85, baos);
+                      if (scaled != target && !scaled.isRecycled()) scaled.recycle();
+                      String curUrl = browserWebView.getUrl() != null ? browserWebView.getUrl() : "";
+                      String cacheKey = Base64.encodeToString((curUrl + "|" + (browserWebView.getScrollY() / 120)).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                      appWebView.evaluateJavascript("window.__onNativeMangaCapture && window.__onNativeMangaCapture('" + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP) + "','" + cacheKey + "');", null);
+                  } catch (Exception e) { statusBar.setText("❌ Görsel hatası: " + e.getMessage()); }
+              }
+
+              private void saveBytesToDownloads(String filename, byte[] bytes, String mimeType) {
+                  try {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                          ContentValues cv = new ContentValues(); cv.put(MediaStore.Downloads.DISPLAY_NAME, filename); cv.put(MediaStore.Downloads.MIME_TYPE, mimeType); cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                          Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                          if (uri != null) try (OutputStream os = getContentResolver().openOutputStream(uri)) { os.write(bytes); }
+                      } else { try (FileOutputStream fos = new FileOutputStream(new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), filename))) { fos.write(bytes); } }
+                      Toast.makeText(this, "Kaydedildi: " + filename, Toast.LENGTH_LONG).show();
+                  } catch (Exception e) { Toast.makeText(this, "Kayıt hatası: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+              }
+
+              private void triggerPageExtract() {
+                  String js = "(function(){"
+                      + "var st=window.__caiState;"
+                      + "var stale=!st || st.url!==location.href || !st.els.length || !document.contains(st.els[0]);"
+                      + "if(stale){"
+                      + "  st=window.__caiState={url:location.href,els:[],orig:[],origText:[],tr:[]};"
+                      + "  var skip={SCRIPT:1,STYLE:1,NOSCRIPT:1,SVG:1,NAV:1,HEADER:1,FOOTER:1,BUTTON:1,INPUT:1,TEXTAREA:1,SELECT:1};"
+                      + "  var root=document.querySelector('#cai-cr-body,article,main,[role=main],.chapter-content,.cha-words,#chapter-content,.entry-content,.reading-content')||document.body;"
+                      + "  var nodes=root.querySelectorAll('p,h1,h2,h3,h4,li,blockquote');"
+                      + "  if(nodes.length<3){nodes=document.body.querySelectorAll('p,h1,h2,h3,div');}"
+                      + "  var seen=new Set();"
+                      + "  for(var i=0;i<nodes.length;i++){"
+                      + "    var el=nodes[i];if(skip[el.tagName]||el.closest('nav,header,footer,script,style,#cai-cr-bar'))continue;"
+                      + "    if(el.tagName==='DIV'&&el.querySelector('p,div'))continue;"
+                      + "    var t=(el.innerText||'').replace(/\\s+/g,' ').trim();if(t.length<4||seen.has(el))continue;"
+                      + "    seen.add(el);var idx=st.els.length;el.setAttribute('data-cai-id',idx);"
+                      + "    st.els.push(el);st.orig.push(el.innerHTML);st.origText.push(t);st.tr.push('');"
+                      + "  }"
+                      + "}"
+                      + "window.__caiSetMode=function(m){for(var i=0;i<st.els.length;i++){var el=st.els[i],tr=st.tr[i];if(!tr||m==='orig'){el.innerHTML=st.orig[i];}else if(m==='bi'){el.innerHTML='<div style=\"opacity:.65;font-size:.88em;margin-bottom:4px\">'+st.orig[i]+'</div><div>'+tr.replace(/</g,'&lt;').replace(/\\n/g,'<br>')+'</div>';}else{el.innerText=tr;}}};"
+                      + "window.__caiApply=function(b64,m){try{var bin=atob(b64);var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);var map=JSON.parse(new TextDecoder().decode(bytes));for(var k in map){var idx=Number(k);if(st.els[idx]){st.tr[idx]=map[k];}}window.__caiSetMode(m||'tr');}catch(e){}};"
+                      + "var docTitle=(document.title||'').replace(/\\s+/g,' ').trim();"
+                      + "var h1El=document.querySelector('h1,.chapter-title,.chr-title,h2');"
+                      + "var h1Idx=h1El ? st.els.indexOf(h1El) : -1;"
+                      + "var h1Raw=(h1Idx>=0 ? st.origText[h1Idx] : (h1El?.innerText||'')).replace(/\\s+/g,' ').trim();"
+                      + "var liveTitle=(docTitle && /chap|bölüm|ch\\.?\\s*\\d/i.test(docTitle)) ? docTitle : ((h1Raw && h1Raw.length>2 && h1Raw.length<120) ? h1Raw : (docTitle||location.href));"
+                      + "var seriesEl=document.querySelector('.novel-title,.book-title,.breadcrumb a:nth-of-type(2),a[href*=\"/novel/\"],a[href*=\"/series/\"]');"
+                      + "var seriesTitle=(seriesEl && seriesEl!==h1El ? (seriesEl.innerText||'') : '').replace(/\\s+/g,' ').trim();"
+                      + "var cov=(document.querySelector('meta[property=\"og:image\"]')?.content)||((document.querySelector('img[src*=\"cover\"],.cover img')?.src))||'';"
+                      + "var out=st.els.map(function(el,i){return {i:i,t:st.origText[i]||(el.innerText||'').replace(/\\s+/g,' ').trim()};});"
+                      + "BrowserBridge.onPageExtracted(liveTitle, location.href, cov, JSON.stringify(out), seriesTitle);"
+                      + "})();";
+                  browserWebView.evaluateJavascript(js, null);
+              }
+
+              private String enrichBubblesWithColors(String jsonBubbles) {
+                  try {
+                      JSONArray arr = new JSONArray(jsonBubbles);
+                      if (lastCapturedBmp != null && !lastCapturedBmp.isRecycled()) {
+                          int bw = lastCapturedBmp.getWidth(), bh = lastCapturedBmp.getHeight();
+                          for (int i = 0; i < arr.length(); i++) {
+                              JSONObject b = arr.optJSONObject(i); if (b == null) continue;
+                              double x = b.optDouble("x", 10), y = b.optDouble("y", 10), w = b.optDouble("w", 20), h = b.optDouble("h", 10);
+                              if (x > 100 || y > 100 || w > 100 || h > 100) { x /= 10.0; y /= 10.0; w /= 10.0; h /= 10.0; b.put("x", x); b.put("y", y); b.put("w", w); b.put("h", h); }
+                              double[][] pts = {{x+w*0.12, y+h*0.12}, {x+w*0.88, y+h*0.12}, {x+w*0.12, y+h*0.88}, {x+w*0.88, y+h*0.88}};
+                              long rSum = 0, gSum = 0, bSum = 0;
+                              for (double[] p : pts) {
+                                  int c = lastCapturedBmp.getPixel(Math.max(0, Math.min(bw - 1, Math.round((float)(p[0]/100.0*bw)))), Math.max(0, Math.min(bh - 1, Math.round((float)(p[1]/100.0*bh)))));
+                                  rSum += Color.red(c); gSum += Color.green(c); bSum += Color.blue(c);
+                              }
+                              int r = (int)(rSum/4), g = (int)(gSum/4), bl = (int)(bSum/4);
+                              if (0.299*r + 0.587*g + 0.114*bl > 145) { b.put("bg", "#FFFFFF"); b.put("fg", "#090612"); b.put("bd", mangaBorderHex); b.put("halo", "rgba(255,255,255,0.98)"); }
+                              else { b.put("bg", "#120a21"); b.put("fg", "#FFFFFF"); b.put("bd", "#c084fc"); b.put("halo", "rgba(18,10,33,0.98)"); }
+                          }
+                      }
+                      return arr.toString();
+                  } catch (Exception e) { return jsonBubbles; }
+              }
+
+              private void showNativeNotification(String title, String body, String action) {
+                  try {
+                      String chId = "cai_updates_ch"; NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) nm.createNotificationChannel(new NotificationChannel(chId, "Yeni Bölüm Bildirimleri", NotificationManager.IMPORTANCE_DEFAULT));
+                      Intent i = new Intent(this, MainActivity.class); i.putExtra("shortcut", action != null ? action : "notifs"); i.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      int pf = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? (PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE) : PendingIntent.FLAG_UPDATE_CURRENT;
+                      PendingIntent pi = PendingIntent.getActivity(this, (int)(System.currentTimeMillis() & 0xffff), i, pf);
+                      Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(this, chId) : new Notification.Builder(this);
+                      nm.notify((int)(System.currentTimeMillis() % 100000), nb.setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setSmallIcon(R.drawable.ic_launcher).setContentIntent(pi).setAutoCancel(true).build());
+                  } catch (Throwable ignored) {}
+              }
+
+              private class AppBridge {
+                  @JavascriptInterface public boolean isNative() { return true; }
+                  @JavascriptInterface public boolean isVpnRunning() { return AdBlockVpnService.isRunning; }
+                  @JavascriptInterface public int getBlockedAdCount() { return blockedAdCount; }
+                  @JavascriptInterface public void toggleAdVpn() { runOnUiThread(() -> toggleAdGuardVpn()); }
+                  @JavascriptInterface public void toggleVpnProxy() { runOnUiThread(() -> toggleAdGuardVpn()); }
+                  @JavascriptInterface public void vibrate(final String type) { doHaptic(type); }
+                  @JavascriptInterface public void setReaderOpen(final boolean open) { readerOpenNative = open; }
+                  @JavascriptInterface public void showNotification(final String title, final String body, final String action) { showNativeNotification(title, body, action); }
+
+                  @JavascriptInterface public void updateMediaNotif(final boolean active, final String title, final String sub) {
+                      runOnUiThread(() -> {
+                          Intent svc = new Intent(MainActivity.this, MediaPlaybackService.class);
+                          if (!active) { svc.setAction("STOP"); startService(svc); return; }
+                          svc.putExtra("title", title); svc.putExtra("sub", sub);
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
+                      });
+                  }
+                  @JavascriptInterface public void enterPipMode() {
+                      runOnUiThread(() -> {
+                          try {
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(9, 14)).build());
+                              else Toast.makeText(MainActivity.this, "PiP için Android 8+ gerekli", Toast.LENGTH_SHORT).show();
+                          } catch (Throwable e) { Toast.makeText(MainActivity.this, "PiP açılamadı: " + e.getMessage(), Toast.LENGTH_SHORT).show(); }
+                      });
+                  }
+                  @JavascriptInterface public void setImmersiveMode(final boolean on) {
+                      runOnUiThread(() -> {
+                          try {
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                  WindowInsetsController ic = getWindow().getInsetsController();
+                                  if (ic != null) { if (on) { ic.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()); ic.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); } else ic.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()); }
+                              } else getWindow().getDecorView().setSystemUiVisibility(on ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) : View.SYSTEM_UI_FLAG_VISIBLE);
+                          } catch (Throwable ignored) {}
+                      });
+                  }
+                  @JavascriptInterface public void setSystemBarsColor(final String hex) { runOnUiThread(() -> { try { int c = Color.parseColor(hex); getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c); } catch (Throwable ignored) {} }); }
+                  @JavascriptInterface public void startVoiceDictation(final String lang) {
+                      runOnUiThread(() -> {
+                          try { Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH); i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM); i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, (lang == null || lang.isEmpty()) ? "tr-TR" : lang); i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Çevirmen AI — Konuşun…"); startActivityForResult(i, VOICE_REQ); }
+                          catch (Throwable e) { Toast.makeText(MainActivity.this, "Sesli dikte servisi bulunamadı", Toast.LENGTH_SHORT).show(); }
+                      });
+                  }
+                  @JavascriptInterface public void setBrightness(final float val) { runOnUiThread(() -> { WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.screenBrightness = val < 0 ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.max(0.05f, Math.min(1.0f, val)); getWindow().setAttributes(lp); }); }
+
+                  @JavascriptInterface public void fetchUrlText(final String reqId, final String targetUrl) {
+                      new Thread(() -> {
+                          String result = "";
+                          try {
+                              HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+                              conn.setInstanceFollowRedirects(true); conn.setRequestProperty("User-Agent", mobileUA);
+                              String ck = CookieManager.getInstance().getCookie(targetUrl); if (ck != null) conn.setRequestProperty("Cookie", ck);
+                              conn.setConnectTimeout(12000); conn.setReadTimeout(16000);
+                              BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
+                              StringBuilder sb = new StringBuilder(); String line;
+                              while ((line = br.readLine()) != null && sb.length() < 350000) sb.append(line).append('\n');
+                              result = sb.toString();
+                          } catch (Throwable ignored) {}
+                          final String b64 = Base64.encodeToString(result.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          runOnUiThread(() -> appWebView.evaluateJavascript("window.__onNativeFetchDone && window.__onNativeFetchDone('" + reqId + "','" + b64 + "');", null));
+                      }).start();
+                  }
+
+                  @JavascriptInterface public void fetchUrlInfo(final String reqId, final String targetUrl) {
+                      new Thread(() -> {
+                          JSONObject res = new JSONObject();
+                          try {
+                              HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+                              conn.setInstanceFollowRedirects(true);
+                              conn.setRequestProperty("User-Agent", mobileUA);
+                              conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+                              conn.setRequestProperty("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7");
+                              conn.setRequestProperty("Referer", targetUrl);
+                              String ck = CookieManager.getInstance().getCookie(targetUrl); if (ck != null) conn.setRequestProperty("Cookie", ck);
+                              conn.setConnectTimeout(12000); conn.setReadTimeout(16000);
+                              int code = conn.getResponseCode(); res.put("status", code); res.put("finalUrl", conn.getURL().toString());
+                              InputStream is = code >= 200 && code < 400 ? conn.getInputStream() : conn.getErrorStream();
+                              StringBuilder sb = new StringBuilder();
+                              if (is != null) { BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8)); String line; while ((line = br.readLine()) != null && sb.length() < 350000) sb.append(line).append('\n'); }
+                              String html = sb.toString();
+                              boolean cf = code == 403 || code == 503 || html.contains("cf-browser-verification") || html.contains("Just a moment...") || html.contains("Checking your browser");
+                              res.put("protected", cf); res.put("html", html);
+                          } catch (Throwable e) { try { res.put("status", 0); res.put("error", e.getMessage()); res.put("html", ""); } catch (Exception ignored) {} }
+                          final String b64 = Base64.encodeToString(res.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          runOnUiThread(() -> appWebView.evaluateJavascript("window.__onNativeFetchInfoDone && window.__onNativeFetchInfoDone('" + reqId + "','" + b64 + "');", null));
+                      }).start();
+                  }
+
+                  @JavascriptInterface public void openBrowser(final String urlOrQuery) {
+                      runOnUiThread(() -> { browserRoot.setVisibility(View.VISIBLE); statusBar.setVisibility(View.GONE); findBar.setVisibility(View.GONE); curTransMode = "tr"; modeBtn.setText("Çeviri"); updateAdBtnVisual(); updateTabBtn(); loadInBrowser(urlOrQuery); });
+                  }
+                  @JavascriptInterface public void setBrowserStatus(final String msg) { runOnUiThread(() -> { if (msg == null || msg.isEmpty()) statusBar.setVisibility(View.GONE); else { statusBar.setText(msg); statusBar.setVisibility(View.VISIBLE); } }); }
+                  @JavascriptInterface public void setKeepScreenOn(final boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+                  @JavascriptInterface public String getClipboardText() { try { ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); if (cm != null && cm.hasPrimaryClip()) { CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this); return cs == null ? "" : cs.toString(); } } catch (Exception ignored) {} return ""; }
+                  @JavascriptInterface public void syncConfig(final String jsonCfg) {
+                      try {
+                          JSONObject j = new JSONObject(jsonCfg);
+                          SharedPreferences.Editor ed = getSharedPreferences("cai_cfg", MODE_PRIVATE).edit();
+                          ed.putString("apiKey", j.optString("apiKey", "")); ed.putString("baseUrl", j.optString("baseUrl", "https://api.literouter.com/v1"));
+                          ed.putString("model", j.optString("model", "")); ed.putString("visionModel", j.optString("visionModel", ""));
+                          ed.putString("tgtLang", j.optString("tgtLang", "Türkçe")); ed.apply();
+                          tgtLangCode = j.optString("tgtCode", "TR");
+                          mangaFontStyle = j.optString("mangaFont", "system-ui, sans-serif").replace("'", "").replace("\"", "");
+                          mangaFontScale = (float) j.optDouble("mangaFontScale", 1.0); mangaBgAlpha = (float) j.optDouble("mangaBgAlpha", 1.0);
+                          mangaBorderHex = j.optString("mangaBorder", "#8b5cf6").replace("'", "");
+                          twInfinite = j.optBoolean("twInfinite", false); twUnlockCopy = j.optBoolean("twUnlockCopy", true); twAntiPopup = j.optBoolean("twAntiPopup", true);
+                      } catch (Exception ignored) {}
+                  }
+                  @JavascriptInterface public void startFloatingOverlay() {
+                      runOnUiThread(() -> {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(MainActivity.this)) { Toast.makeText(MainActivity.this, "Lütfen 'Diğer uygulamaların üzerinde göster' iznini aç.", Toast.LENGTH_LONG).show(); startActivityForResult(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())), OVERLAY_REQ); return; }
+                          startActivityForResult(((MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE)).createScreenCaptureIntent(), PROJ_REQ);
+                      });
+                  }
+                  @JavascriptInterface public void stopFloatingOverlay() { runOnUiThread(() -> { Intent i = new Intent(MainActivity.this, OverlayService.class); i.setAction("STOP"); startService(i); }); }
+                  @JavascriptInterface public void applyPageTranslations(final String jsonMap) { runOnUiThread(() -> { String b64 = Base64.encodeToString(jsonMap.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP); browserWebView.evaluateJavascript("window.__caiApply && window.__caiApply('" + b64 + "','" + curTransMode + "');", null); }); }
+                  @JavascriptInterface public void showQuickSelectResult(final String text) { runOnUiThread(() -> { String b64 = Base64.encodeToString((text == null ? "" : text).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP); browserWebView.evaluateJavascript("window.__caiShowQuickTrans && window.__caiShowQuickTrans('" + b64 + "');", null); }); }
+                  @JavascriptInterface public void updateSingleMangaBubble(final String id, final String newText) { runOnUiThread(() -> { String b64 = Base64.encodeToString((newText == null ? "" : newText).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP); browserWebView.evaluateJavascript("(function(){var el=document.getElementById('" + id + "');if(!el)return;var bin=atob('" + b64 + "');var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);var t=el.querySelector('.cai-mb-t');if(t)t.textContent=new TextDecoder().decode(bytes);})();", null); }); }
+
+                  @JavascriptInterface public void applyMangaBubbles(final String jsonBubbles) {
+                      runOnUiThread(() -> {
+                          String b64 = Base64.encodeToString(enrichBubblesWithColors(jsonBubbles).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          float oxPct = 0f, oyPct = 0f, owPct = 100f, ohPct = 100f;
+                          if (pendingCropRect != null && browserWebView.getWidth() > 0 && browserWebView.getHeight() > 0) {
+                              oxPct = (float) pendingCropRect.left / browserWebView.getWidth() * 100f; oyPct = (float) pendingCropRect.top / browserWebView.getHeight() * 100f;
+                              owPct = (float) pendingCropRect.width() / browserWebView.getWidth() * 100f; ohPct = (float) pendingCropRect.height() / browserWebView.getHeight() * 100f;
+                          }
+                          pendingCropRect = null;
+                          String alphaStr = String.format(Locale.US, "%.2f", mangaBgAlpha);
+                          String js = "(function(){try{"
+                              + "var bin=atob('" + b64 + "');var bytes=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);"
+                              + "var arr=JSON.parse(new TextDecoder().decode(bytes));"
+                              + "var sy=window.scrollY||document.documentElement.scrollTop||0, sx=window.scrollX||document.documentElement.scrollLeft||0;"
+                              + "var vw=window.innerWidth||document.documentElement.clientWidth, vh=window.innerHeight||document.documentElement.clientHeight;"
+                              + "var ox=" + String.format(Locale.US, "%.3f", oxPct) + "/100*vw, oy=" + String.format(Locale.US, "%.3f", oyPct) + "/100*vh, ow=" + String.format(Locale.US, "%.3f", owPct) + "/100*vw, oh=" + String.format(Locale.US, "%.3f", ohPct) + "/100*vh;"
+                              + "var layer=document.getElementById('cai-manga-layer');"
+                              + "if(!layer){layer=document.createElement('div');layer.id='cai-manga-layer';layer.style.cssText='position:absolute;top:0;left:0;width:100%;height:0;pointer-events:none;z-index:2147483640;';document.body.appendChild(layer);}"
+                              + "arr.forEach(function(b,idx){"
+                              + "  var bid='caimb_'+Date.now()+'_'+idx; var d=document.createElement('div'); d.id=bid; d.className='cai-mb';"
+                              + "  var isTr=(b.translated!==false);"
+                              + "  var rawW=(b.w/100)*ow, rawH=(b.h/100)*oh, bw=Math.max(96,rawW*1.22), bh=Math.max(42,rawH*1.22);"
+                              + "  var bx=Math.max(4,sx+ox+(b.x/100)*ow-(bw-rawW)/2), by=Math.max(4,sy+oy+(b.y/100)*oh-(bh-rawH)/2);"
+                              + "  var len=Math.max(6,(b.tr||'').length), fs=Math.max(12,Math.min(18,Math.round(Math.sqrt((bw*bh)/len)*0.94*" + String.format(Locale.US, "%.2f", mangaFontScale) + ")));"
+                              + "  var bg=isTr?(b.bg||'#FFFFFF'):'#fffbeb', fg=isTr?(b.fg||'#090612'):'#92400e', halo=isTr?(b.halo||'rgba(255,255,255,0.98)'):'rgba(255,251,235,0.96)';"
+                              + "  var bd=isTr?('2px solid '+(b.bd||'" + mangaBorderHex + "')):'2px dashed #f59e0b', rad='16px';"
+                              + "  if(isTr&&b.type==='narration'){bg='#120a21';fg='#FFFFFF';halo='rgba(18,10,33,0.98)';rad='6px';bd='2px solid #c084fc';}"
+                              + "  else if(isTr&&b.type==='sfx'){bg='#86198f';fg='#FFFFFF';halo='rgba(134,25,143,0.95)';bd='2px solid #FFFFFF';rad='9px';}"
+                              + "  else if(isTr&&b.type==='thought'){bd='2px dashed #a855f7';rad='22px';}"
+                              + "  d.style.cssText='position:absolute;left:'+bx+'px;top:'+by+'px;width:'+bw+'px;min-height:'+bh+'px;background:'+bg+';color:'+fg+';border:'+bd+';border-radius:'+rad+';padding:8px 10px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;font:700 '+fs+'px/1.28 " + mangaFontStyle + ";box-shadow:0 0 10px 6px '+halo+',0 4px 16px rgba(0,0,0,0.62);pointer-events:auto;overflow-wrap:anywhere;hyphens:auto;opacity:" + alphaStr + ";touch-action:none;user-select:none;';"
+                              + "  var sp=document.createElement('span');sp.className='cai-mb-t';sp.textContent=b.tr;d.appendChild(sp);"
+                              + "  var tag=document.createElement('span');tag.textContent=isTr?'" + tgtLangCode + "':'ORİJ';tag.style.cssText='position:absolute;bottom:-8px;left:6px;font:800 8.5px/1 system-ui;padding:2px 5px;border-radius:999px;background:'+(isTr?'#8b5cf6':'#f59e0b')+';color:'+(isTr?'#fff':'#111')+';box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none;';d.appendChild(tag);"
+                              + "  var rt=document.createElement('button');rt.textContent='↻';rt.style.cssText='position:absolute;top:-9px;right:15px;width:20px;height:20px;border-radius:50%;border:none;background:#8b5cf6;color:#fff;font-size:11px;line-height:20px;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.5);';"
+                              + "  rt.onclick=function(ev){ev.stopPropagation();sp.textContent='⏳…';BrowserBridge.onRetranslateBubble(bid,b.orig||b.tr,b.tr);};d.appendChild(rt);"
+                              + "  var xb=document.createElement('button');xb.textContent='✕';xb.style.cssText='position:absolute;top:-9px;right:-9px;width:20px;height:20px;border-radius:50%;border:none;background:#f43f5e;color:#fff;font-size:10px;line-height:20px;padding:0;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.5);';"
+                              + "  xb.onclick=function(ev){ev.stopPropagation();d.remove();};d.appendChild(xb);"
+                              + "  var sx0=0,sy0=0,ox0=0,oy0=0,dragged=false,holdT=null,lastTap=0;"
+                              + "  d.addEventListener('touchstart',function(ev){if(ev.target===rt||ev.target===xb)return;var t=ev.touches[0];sx0=t.clientX;sy0=t.clientY;ox0=parseFloat(d.style.left);oy0=parseFloat(d.style.top);dragged=false;holdT=setTimeout(function(){if(!dragged)d.style.opacity='0.08';},240);},{passive:true});"
+                              + "  d.addEventListener('touchmove',function(ev){if(ev.target===rt||ev.target===xb)return;var t=ev.touches[0],dx=t.clientX-sx0,dy=t.clientY-sy0;if(Math.abs(dx)>8||Math.abs(dy)>8){dragged=true;clearTimeout(holdT);d.style.opacity='" + alphaStr + "';d.style.left=(ox0+dx)+'px';d.style.top=(oy0+dy)+'px';}},{passive:true});"
+                              + "  d.addEventListener('touchend',function(ev){clearTimeout(holdT);d.style.opacity='" + alphaStr + "';if(!dragged&&ev.target!==rt&&ev.target!==xb){var now=Date.now();if(now-lastTap<320){var ed=prompt('Baloncuk metnini düzenle:',sp.textContent);if(ed!==null&&ed.trim())sp.textContent=ed.trim();}lastTap=now;}});"
+                              + "  layer.appendChild(d);"
+                              + "});}catch(e){}})();";
+                          browserWebView.evaluateJavascript(js, null);
+                          doHaptic("success");
+                      });
+                  }
+                  @JavascriptInterface public void saveFile(final String filename, final String base64Data, final String mimeType) { runOnUiThread(() -> saveBytesToDownloads(filename, Base64.decode(base64Data, Base64.DEFAULT), mimeType)); }
+              }
+
+              private class BrowserBridge {
+                  @JavascriptInterface public void onUrlChanged(final String newUrl, final String newTitle) { runOnUiThread(() -> { urlBar.setText(newUrl); statusBar.setVisibility(View.GONE); logBrowserVisitToJs(newUrl, newTitle); if (optAutoTrans) new Handler(Looper.getMainLooper()).postDelayed(() -> triggerPageExtract(), 900); }); }
+                  @JavascriptInterface public void onTriggerTranslate() { runOnUiThread(() -> triggerPageExtract()); }
+                  @JavascriptInterface public void onExportPageEpub(final String title, final String url, final String body) {
+                      runOnUiThread(() -> {
+                          String t64 = Base64.encodeToString((title == null ? "" : title).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          String u64 = Base64.encodeToString((url == null ? "" : url).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          String b64 = Base64.encodeToString((body == null ? "" : body).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          appWebView.evaluateJavascript("window.__onNativeExportPageEpub && window.__onNativeExportPageEpub('" + t64 + "','" + u64 + "','" + b64 + "');", null);
+                      });
+                  }
+                  @JavascriptInterface public void onPageExtracted(final String title, final String url, final String cover, final String jsonBlocks, final String seriesTitle) {
+                      runOnUiThread(() -> {
+                          String t64 = Base64.encodeToString((title == null ? "" : title).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          String u64 = Base64.encodeToString((url == null ? "" : url).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          String c64 = Base64.encodeToString((cover == null ? "" : cover).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          String b64 = Base64.encodeToString((jsonBlocks == null ? "[]" : jsonBlocks).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          String st64 = Base64.encodeToString((seriesTitle == null ? "" : seriesTitle).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          appWebView.evaluateJavascript("window.__onNativePageExtract && window.__onNativePageExtract('" + t64 + "','" + u64 + "','" + c64 + "','" + b64 + "','" + st64 + "');", null);
+                      });
+                  }
+                  @JavascriptInterface public void onQuickSelect(final String text) { runOnUiThread(() -> { String b64 = Base64.encodeToString((text == null ? "" : text).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP); appWebView.evaluateJavascript("window.__onNativeQuickSelect && window.__onNativeQuickSelect('" + b64 + "');", null); }); }
+                  @JavascriptInterface public void onRetranslateBubble(final String id, final String orig, final String prevTr) { runOnUiThread(() -> { String o64 = Base64.encodeToString((orig == null ? "" : orig).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP), p64 = Base64.encodeToString((prevTr == null ? "" : prevTr).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP); appWebView.evaluateJavascript("window.__onNativeRetranslateBubble && window.__onNativeRetranslateBubble('" + id + "','" + o64 + "','" + p64 + "');", null); }); }
+                  @JavascriptInterface public void onAutoMangaScrollStop() { runOnUiThread(() -> { if (optAutoManga) captureViewportForManga(null, false); }); }
+              }
+
+              @Override protected void onActivityResult(int req, int res, Intent data) {
+                  if (req == FILE_REQ && filePathCallback != null) {
+                      Uri[] results = null;
+                      if (res == RESULT_OK && data != null) {
+                          if (data.getClipData() != null) { int n = data.getClipData().getItemCount(); results = new Uri[n]; for (int i = 0; i < n; i++) results[i] = data.getClipData().getItemAt(i).getUri(); }
+                          else if (data.getData() != null) results = new Uri[]{ data.getData() };
+                      }
+                      filePathCallback.onReceiveValue(results); filePathCallback = null;
+                  } else if (req == OVERLAY_REQ) {
+                      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) startActivityForResult(((MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE)).createScreenCaptureIntent(), PROJ_REQ);
+                  } else if (req == PROJ_REQ && res == RESULT_OK && data != null) {
+                      Intent svc = new Intent(this, OverlayService.class); svc.putExtra("code", res); svc.putExtra("data", data);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
+                  } else if (req == VPN_REQ && res == RESULT_OK) {
+                      Intent svc = new Intent(this, AdBlockVpnService.class);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc); else startService(svc);
+                      updateAdBtnVisual();
+                  } else if (req == VOICE_REQ && res == RESULT_OK && data != null) {
+                      ArrayList<String> list = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                      if (list != null && !list.isEmpty()) {
+                          String b64 = Base64.encodeToString(list.get(0).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                          appWebView.evaluateJavascript("window.__onVoiceResult && window.__onVoiceResult('" + b64 + "');", null);
+                      }
+                  }
+              }
+
+              @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+                  if (readerOpenNative && browserRoot.getVisibility() != View.VISIBLE) {
+                      if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) { appWebView.evaluateJavascript("window.__onVolumeKey && window.__onVolumeKey('down');", null); return true; }
+                      if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) { appWebView.evaluateJavascript("window.__onVolumeKey && window.__onVolumeKey('up');", null); return true; }
+                  }
+                  return super.onKeyDown(keyCode, event);
+              }
+
+              @Override public void onBackPressed() {
+                  if (regionView != null) { browserRoot.removeView(regionView); regionView = null; return; }
+                  if (findBar != null && findBar.getVisibility() == View.VISIBLE) { browserWebView.clearMatches(); findBar.setVisibility(View.GONE); return; }
+                  if (browserRoot.getVisibility() == View.VISIBLE) { if (browserWebView.canGoBack()) browserWebView.goBack(); else browserRoot.setVisibility(View.GONE); return; }
+                  appWebView.evaluateJavascript("(function(){return window.__onHardwareBack ? window.__onHardwareBack() : 'exit';})();", val -> {
+                      if (val != null && val.contains("handled")) return;
+                      if (appWebView.canGoBack()) appWebView.goBack();
+                      else MainActivity.super.onBackPressed();
+                  });
+              }
+
+              @Override protected void onDestroy() {
+                  if (activeInstance == this) activeInstance = null;
+                  if (lastCapturedBmp != null && !lastCapturedBmp.isRecycled()) { lastCapturedBmp.recycle(); lastCapturedBmp = null; }
+                  super.onDestroy();
+              }
           }
           EOF
 
-          cd android_app
-          chmod +x gradlew || true
-          gradle assembleDebug --no-daemon
+      - name: APK Derle
+        working-directory: android_app
+        run: gradle assembleDebug
 
-      - name: APK Sürümünü Hazırla
-        run: |
-          mkdir -p output
-          cp android_app/app/build/outputs/apk/debug/app-debug.apk output/CevirmenAI-v9.0-debug.apk
-
-      - name: APK Artifact Yükle
+      - name: APK Dosyasını Yükle
         uses: actions/upload-artifact@v4
         with:
-          name: CevirmenAI-v9.0-APK
-          path: output/CevirmenAI-v9.0-debug.apk
+          name: Cevirmen-AI-APK
+          path: android_app/app/build/outputs/apk/debug/app-debug.apk
