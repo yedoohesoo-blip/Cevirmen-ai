@@ -148,6 +148,7 @@ const defaultState = () => ({
   stats:{totalSecs:0, totalWords:0, streak:0, lastDay:""},
   usage:{reqs:0, inTok:0, outTok:0, totalMs:0},
   reader:{theme:"night", font:"Georgia,serif", size:18, lh:1.8, width:"760px", align:"left", viewMode:"tr",
+    mode:"paged", gap:"1.0em", margin:"18px", autoTransNext:true, ttsEngine:"tiktok", tiktokVoice:"tr_001",
     dimmer:0, amber:0, litrpgHud:true,
     dlgColor:false, bionic:false, ruler:false, prefetch:true, ttsCont:true, ttsRate:1.0, ttsMode:"multi", voiceName:"", scrollSpeed:3}
 });
@@ -192,16 +193,7 @@ function getModelForTask(task="text"){
 
 let lastNativeSig = "";
 function saveState(forceNative=false){
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(S));
-  } catch(e){
-    debugLog("ERR","localStorage: "+e.message);
-    if(e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || e.message?.includes('quota')){
-      if(Array.isArray(S.history)) S.history = S.history.filter(x => x.pinned).slice(0, 100);
-      if(Array.isArray(S.browserHistory)) S.browserHistory = S.browserHistory.slice(0, 50);
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(ignored){}
-    }
-  }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(e){ debugLog("ERR","localStorage: "+e.message); }
   const cfg = {
     apiKey:S.apiKey, baseUrl:S.baseUrl, model:getModelForTask("text"),
     visionModel:getModelForTask("vision"), tgtLang:langName(S.tgtLang), tgtCode:langShort(S.tgtLang),
@@ -1355,7 +1347,25 @@ $("#editGoalBtn").onclick = async () => {
 };
 
 /* ===================== 4. TAM EKRAN OKUYUCU ===================== */
-const R = { book:null, chapIdx:0, readTimer:null, pendingSecs:0, autoScrollRaf:null, autoScrollLast:0, prefetchingIdx:-1, ttsSpeaking:false, mangaPageIdx:0, mangaHideBubbles:false, sleepTimerId:null, sleepTickId:null, sleepEndsAt:0, batchStop:false };
+const R = {
+  book: null,
+  chapIdx: 0,
+  curPage: 0,
+  totalPages: 1,
+  pagedParas: [],
+  readTimer: null,
+  pendingSecs: 0,
+  autoScrollRaf: null,
+  autoScrollLast: 0,
+  prefetchingIdx: -1,
+  ttsSpeaking: false,
+  mangaPageIdx: 0,
+  mangaHideBubbles: false,
+  sleepTimerId: null,
+  sleepTickId: null,
+  sleepEndsAt: 0,
+  batchStop: false
+};
 
 function recordReadingStreak(){
   const today = todayKey();
@@ -1377,30 +1387,44 @@ function applyNightFilter(){
 
 function applyReaderPrefs(){
   const r = $("#reader"), body = $("#rBody"), p = S.reader;
-  r.className = "open" + (p.theme && p.theme!=="night" ? " rt-"+p.theme : "");
-  body.style.fontFamily = p.font || "Georgia,serif";
-  body.style.fontSize = (p.size || 18) + "px";
-  body.style.lineHeight = p.lh || 1.8;
+  r.className = "open" + (p.theme && p.theme!=="night" ? " rt-"+p.theme : "") + (p.mode==="paged" ? " mode-paged" : "");
+  document.documentElement.style.setProperty("--r-font", p.font || "Georgia,serif");
+  document.documentElement.style.setProperty("--r-size", (p.size || 18) + "px");
+  document.documentElement.style.setProperty("--r-lh", p.lh || 1.8);
+  document.documentElement.style.setProperty("--r-align", p.align || "left");
+  document.documentElement.style.setProperty("--r-p-gap", p.gap || "1.0em");
+  document.documentElement.style.setProperty("--r-margin", p.margin || "18px");
+  body.style.fontFamily = "var(--r-font)";
+  body.style.fontSize = "var(--r-size)";
+  body.style.lineHeight = "var(--r-lh)";
   body.style.maxWidth = p.width || "760px";
   body.style.textAlign = p.align || "left";
-  $("#rRuler").classList.toggle("on", !!p.ruler);
-  $("#rThemeSel").value = p.theme; $("#rFontSel").value = p.font;
-  $("#rAlignSel").value = p.align || "left"; $("#rWidthSel").value = p.width || "760px";
-  $("#rSizeRange").value = p.size; $("#rSizeVal").textContent = p.size;
-  $("#rLhRange").value = p.lh; $("#rLhVal").textContent = p.lh;
-  $("#rDimRange").value = p.dimmer || 0; $("#rDimVal").textContent = p.dimmer || 0;
-  $("#rAmberRange").value = p.amber || 0; $("#rAmberVal").textContent = p.amber || 0;
-  $("#rLitrpgToggle").checked = p.litrpgHud !== false;
-  $("#rDlgColorToggle").checked = !!p.dlgColor;
-  $("#rBionicToggle").checked = !!p.bionic;
-  $("#rRulerToggle").checked = !!p.ruler;
-  $("#rPrefetchToggle").checked = !!p.prefetch;
-  $("#rTtsContToggle").checked = !!p.ttsCont;
-  $("#rTtsModeSel").value = p.ttsMode || "multi";
-  $("#rTtsRate").value = p.ttsRate || 1.0; $("#rTtsRateVal").textContent = p.ttsRate || 1.0;
-  $("#rScrollSpd").value = p.scrollSpeed || 3; $("#rScrollSpdVal").textContent = p.scrollSpeed || 3;
+  $("#rRuler")?.classList.toggle("on", !!p.ruler);
+  if($("#rThemeSel")) $("#rThemeSel").value = p.theme;
+  if($("#rFontSel")) $("#rFontSel").value = p.font;
+  if($("#rAlignSel")) $("#rAlignSel").value = p.align || "left";
+  if($("#rWidthSel")) $("#rWidthSel").value = p.width || "760px";
+  if($("#rModeSel")) $("#rModeSel").value = p.mode || "paged";
+  if($("#rGapSel")) $("#rGapSel").value = p.gap || "1.0em";
+  if($("#rMarginSel")) $("#rMarginSel").value = p.margin || "18px";
+  if($("#rTtsEngineSel")) $("#rTtsEngineSel").value = p.ttsEngine || "tiktok";
+  if($("#rTtsTiktokVoiceSel")) $("#rTtsTiktokVoiceSel").value = p.tiktokVoice || "tr_001";
+  if($("#rAutoTransNextToggle")) $("#rAutoTransNextToggle").checked = p.autoTransNext !== false;
+  if($("#rSizeRange")){ $("#rSizeRange").value = p.size; $("#rSizeVal").textContent = p.size; }
+  if($("#rLhRange")){ $("#rLhRange").value = p.lh; $("#rLhVal").textContent = p.lh; }
+  if($("#rDimRange")){ $("#rDimRange").value = p.dimmer || 0; $("#rDimVal").textContent = p.dimmer || 0; }
+  if($("#rAmberRange")){ $("#rAmberRange").value = p.amber || 0; $("#rAmberVal").textContent = p.amber || 0; }
+  if($("#rLitrpgToggle")) $("#rLitrpgToggle").checked = p.litrpgHud !== false;
+  if($("#rDlgColorToggle")) $("#rDlgColorToggle").checked = !!p.dlgColor;
+  if($("#rBionicToggle")) $("#rBionicToggle").checked = !!p.bionic;
+  if($("#rRulerToggle")) $("#rRulerToggle").checked = !!p.ruler;
+  if($("#rPrefetchToggle")) $("#rPrefetchToggle").checked = !!p.prefetch;
+  if($("#rTtsContToggle")) $("#rTtsContToggle").checked = !!p.ttsCont;
+  if($("#rTtsModeSel")) $("#rTtsModeSel").value = p.ttsMode || "multi";
+  if($("#rTtsRate")){ $("#rTtsRate").value = p.ttsRate || 1.0; $("#rTtsRateVal").textContent = p.ttsRate || 1.0; }
+  if($("#rScrollSpd")){ $("#rScrollSpd").value = p.scrollSpeed || 3; $("#rScrollSpdVal").textContent = p.scrollSpeed || 3; }
   const vm = p.viewMode || "tr";
-  $("#rViewModeBtn").textContent = vm==="biling" ? "⚖️" : vm==="orig" ? "📄" : "🌐";
+  if($("#rViewModeBtn")) $("#rViewModeBtn").textContent = vm==="biling" ? "⚖️" : vm==="orig" ? "📄" : "🌐";
   applyNightFilter();
 }
 
@@ -1462,9 +1486,81 @@ function renderMangaPageCard(ch, idx){
   </div>`;
 }
 
+function paginateParas(paraObjects, charsPerPage = 1200){
+  const pages = [];
+  let curPage = [], curChars = 0;
+  for(const po of paraObjects){
+    const len = po.text.length + 20;
+    if(curChars + len > charsPerPage && curPage.length > 0){
+      pages.push(curPage);
+      curPage = [];
+      curChars = 0;
+    }
+    curPage.push(po);
+    curChars += len;
+  }
+  if(curPage.length) pages.push(curPage);
+  return pages.length ? pages : [[{idx:0, text:"", html:"", cls:""}]];
+}
+
+function renderPagedView(){
+  const book = R.book, ch = book?.chapters?.[R.chapIdx]; if(!ch) return;
+  const body = $("#rBody");
+  if(!R.pagedParas?.length){
+    body.innerHTML = `<div class="meta" style="padding:20px;text-align:center">Bu sayfada metin yok.</div>`;
+    return;
+  }
+  R.curPage = Math.max(0, Math.min(R.totalPages - 1, R.curPage));
+  const curParas = R.pagedParas[R.curPage] || [];
+  let html = (R.curPage === 0 ? `<div class="r-title">${esc(ch.title || ("Bölüm "+(R.chapIdx+1)))}</div>` : "");
+  html += curParas.map(po => `<p data-pi="${po.idx}"${po.cls}>${po.html}</p>`).join("");
+
+  if(R.curPage === R.totalPages - 1){
+    html += `<div class="chap-theory-card">
+      <div class="meta" style="margin-bottom:7px">Bölüm sonuna geldin! İpuçları ve spoiler'sız teoriler ister misin?</div>
+      <button class="btn small pink" id="rChapTheoryBtn">🔮 Bölüm Analizi & 3 Teori Üret</button>
+    </div>`;
+  }
+  body.innerHTML = html;
+  bindParaLongPress();
+  if($("#rChapTheoryBtn")) $("#rChapTheoryBtn").onclick = generateChapterTheory;
+
+  const pageNum = R.curPage + 1;
+  const pct = Math.round((pageNum / R.totalPages) * 100);
+  const pinfo = $("#rPageInfoTxt");
+  if(pinfo){
+    pinfo.textContent = `Sayfa ${pageNum} / ${R.totalPages}`;
+    pinfo.style.display = "inline-flex";
+  }
+  $("#rProgFill").style.width = pct + "%";
+  $("#rJumpSlider").value = pct;
+  $("#rPctTxt").textContent = pct + "%";
+  $("#rScroll").scrollTop = 0;
+
+  book.readPos = book.readPos || {};
+  book.readPos[R.chapIdx] = {
+    page: R.curPage,
+    totalPages: R.totalPages,
+    paraIdx: curParas[0]?.idx ?? 0,
+    pct,
+    ts: Date.now()
+  };
+  if(!book.scrollMap) book.scrollMap = {};
+  book.scrollMap[R.chapIdx] = pct;
+  dbPut(book);
+
+  if(S.reader.autoTransNext && R.curPage >= R.totalPages - 2 && book.chapters[R.chapIdx + 1]){
+    const nxt = book.chapters[R.chapIdx + 1];
+    if(nxt && !nxt.trText && !nxt.images?.length && R.prefetchingIdx !== R.chapIdx + 1){
+      R.prefetchingIdx = R.chapIdx + 1;
+      translateChapterAt(R.chapIdx + 1, true).finally(()=>{ if(R.prefetchingIdx === R.chapIdx + 1) R.prefetchingIdx = -1; });
+    }
+  }
+}
+
 function renderCurrentChapter(jumpParaIdx=null){
   if(window.CAI_stopTts) window.CAI_stopTts();
-  const book = R.book, ch = book.chapters[R.chapIdx]; if(!ch) return;
+  const book = R.book, ch = book?.chapters?.[R.chapIdx]; if(!ch) return;
   book.curChap = R.chapIdx; book.lastRead = Date.now();
   if(!book.scrollMap) book.scrollMap = {};
   if(!ch._countedWords && (ch.trText || ch.text)){
@@ -1478,6 +1574,18 @@ function renderCurrentChapter(jumpParaIdx=null){
   $("#rChapMeta").textContent = `${ch.title || ("Bölüm "+(R.chapIdx+1))} (${R.chapIdx+1}/${book.chapters.length})`;
   const body = $("#rBody");
   $("#rPrefetchBadge").style.display = (book.chapters[R.chapIdx+1]?.trText) ? "inline-flex" : "none";
+
+  // Çeviriyi Kaldır & Yeniden Çevir Butonları Kontrolü
+  const btnClear = $("#rClearTransBtn"), btnRetrans = $("#rRetransBtn");
+  if(ch.trText){
+    if(btnClear) btnClear.style.display = "inline-flex";
+    if(btnRetrans) btnRetrans.style.display = "inline-flex";
+    $("#rTransBtn").textContent = "✅ Çevrildi";
+  } else {
+    if(btnClear) btnClear.style.display = "none";
+    if(btnRetrans) btnRetrans.style.display = "none";
+    $("#rTransBtn").textContent = ch.images?.length ? "💬 Sayfaları Çevir" : "🌐 Çevir";
+  }
 
   if(ch.images && ch.images.length){
     $("#rTransBtn").textContent = "💬 Sayfaları Çevir";
@@ -1515,51 +1623,87 @@ function renderCurrentChapter(jumpParaIdx=null){
       $("#cbzToggleBubblesBtn").className = "btn small " + (R.mangaHideBubbles ? "warn" : "ok");
     };
     body.querySelectorAll("[data-trpage]").forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); translateLocalMangaPage(Number(b.dataset.trpage)); });
+    if($("#rPageInfoTxt")) $("#rPageInfoTxt").style.display = "none";
   } else {
-    $("#rTransBtn").textContent = ch.trText ? "✅ Çevrildi" : "🌐 Çevir";
     const vm = S.reader.viewMode || "tr";
     const origParas = (ch.text || "").split(/\n+/).map(x=>x.trim()).filter(Boolean);
     const trParas = (ch.trText || "").split(/\n+/).map(x=>x.trim()).filter(Boolean);
-    let html = `<div class="r-title">${esc(ch.title || ("Bölüm "+(R.chapIdx+1)))}</div>`;
+    const paraObjects = [];
 
     if(vm === "biling" && ch.trText && origParas.length){
       const maxLen = Math.max(origParas.length, trParas.length);
       for(let i=0;i<maxLen;i++){
         const trP = trParas[i] || "";
-        const cls = isLitRpgParagraph(trP) ? ' class="litrpg-box"' : '';
-        html += `<p data-pi="${i}"${cls}>${origParas[i]?`<span class="biling-orig">${esc(origParas[i])}</span>`:""}${esc(trP)}</p>`;
+        const origP = origParas[i] || "";
+        const isLit = isLitRpgParagraph(trP);
+        let pHtml = (origP ? `<span class="biling-orig">${esc(origP)}</span>` : "") + esc(trP);
+        pHtml = toBionicHtml(pHtml);
+        paraObjects.push({idx: i, text: (origP + " " + trP).trim(), html: pHtml, cls: isLit ? ' class="litrpg-box"' : ''});
       }
     } else {
       const paras = (vm === "orig" || !ch.trText) ? origParas : trParas;
-      html += paras.map((p,i)=>`<p data-pi="${i}"${isLitRpgParagraph(p)?' class="litrpg-box"':""}>${esc(p)}</p>`).join("");
+      paras.forEach((p, i) => {
+        const isLit = isLitRpgParagraph(p);
+        let pHtml = toBionicHtml(esc(p));
+        paraObjects.push({idx: i, text: p, html: pHtml, cls: isLit ? ' class="litrpg-box"' : ''});
+      });
     }
+
     const hls = S.highlights.filter(h=>h.bookId===book.id && h.chapIdx===R.chapIdx);
-    hls.forEach(h=>{ if(h.text.length>2) html = html.replace(esc(h.text), `<span class="hl-mark">${esc(h.text)}</span>`); });
-    html = toBionicHtml(html);
+    hls.forEach(h => {
+      if(h.text.length > 2){
+        const target = esc(h.text);
+        paraObjects.forEach(po => {
+          if(po.html.includes(target)) po.html = po.html.replace(target, `<span class="hl-mark">${target}</span>`);
+        });
+      }
+    });
 
-    html += `<div class="chap-theory-card">
-      <div class="meta" style="margin-bottom:7px">Bölüm sonuna geldin! İpuçları ve spoiler'sız teoriler ister misin?</div>
-      <button class="btn small pink" id="rChapTheoryBtn">🔮 Bölüm Analizi & 3 Teori Üret</button>
-    </div>`;
+    const isPaged = (S.reader.mode !== "scroll");
+    if(isPaged){
+      R.pagedParas = paginateParas(paraObjects, 1200);
+      R.totalPages = Math.max(1, R.pagedParas.length);
+      if(jumpParaIdx !== null){
+        const f = R.pagedParas.findIndex(pg => pg.some(po => po.idx === jumpParaIdx));
+        R.curPage = f >= 0 ? f : 0;
+      } else {
+        const saved = book.readPos?.[R.chapIdx];
+        if(saved && saved.page !== undefined){
+          R.curPage = Math.min(R.totalPages - 1, Math.max(0, saved.page));
+        } else if(book.scrollMap?.[R.chapIdx]){
+          R.curPage = Math.min(R.totalPages - 1, Math.max(0, Math.round((book.scrollMap[R.chapIdx]/100) * (R.totalPages - 1))));
+        } else {
+          R.curPage = 0;
+        }
+      }
+      renderPagedView();
+    } else {
+      if($("#rPageInfoTxt")) $("#rPageInfoTxt").style.display = "none";
+      let html = `<div class="r-title">${esc(ch.title || ("Bölüm "+(R.chapIdx+1)))}</div>`;
+      html += paraObjects.map(po => `<p data-pi="${po.idx}"${po.cls}>${po.html}</p>`).join("");
+      html += `<div class="chap-theory-card">
+        <div class="meta" style="margin-bottom:7px">Bölüm sonuna geldin! İpuçları ve spoiler'sız teoriler ister misin?</div>
+        <button class="btn small pink" id="rChapTheoryBtn">🔮 Bölüm Analizi & 3 Teori Üret</button>
+      </div>`;
+      body.innerHTML = html;
+      bindParaLongPress();
+      if($("#rChapTheoryBtn")) $("#rChapTheoryBtn").onclick = generateChapterTheory;
 
-    body.innerHTML = html;
-    bindParaLongPress();
-    $("#rChapTheoryBtn").onclick = generateChapterTheory;
-  }
-
-  const scEl = $("#rScroll");
-  requestAnimationFrame(() => {
-    if(jumpParaIdx !== null){
-      const pEl = $(`#rBody p[data-pi="${jumpParaIdx}"]`);
-      if(pEl){ pEl.scrollIntoView({behavior:"smooth", block:"center"}); pEl.classList.add("tts-active"); setTimeout(()=>pEl.classList.remove("tts-active"), 2200); return; }
+      const scEl = $("#rScroll");
+      requestAnimationFrame(() => {
+        if(jumpParaIdx !== null){
+          const pEl = $(`#rBody p[data-pi="${jumpParaIdx}"]`);
+          if(pEl){ pEl.scrollIntoView({behavior:"smooth", block:"center"}); pEl.classList.add("tts-active"); setTimeout(()=>pEl.classList.remove("tts-active"), 2200); return; }
+        }
+        const savedPct = book.scrollMap?.[R.chapIdx] || 0;
+        const max = Math.max(1, scEl.scrollHeight - scEl.clientHeight);
+        scEl.scrollTop = savedPct > 0 ? (savedPct / 100) * max : 0;
+        $("#rProgFill").style.width = savedPct + "%";
+        $("#rJumpSlider").value = savedPct;
+        $("#rPctTxt").textContent = savedPct + "%";
+      });
     }
-    const savedPct = book.scrollMap?.[R.chapIdx] || 0;
-    const max = Math.max(1, scEl.scrollHeight - scEl.clientHeight);
-    scEl.scrollTop = savedPct > 0 ? (savedPct / 100) * max : 0;
-    $("#rProgFill").style.width = savedPct + "%";
-    $("#rJumpSlider").value = savedPct;
-    $("#rPctTxt").textContent = savedPct + "%";
-  });
+  }
 }
 
 async function generateChapterTheory(){
@@ -1622,23 +1766,55 @@ function renderLocalMangaBubbles(pageIdx, bubbles){
     return `<div class="lib-mb ${cls}" data-bi="${bi}" style="left:${padX}%;top:${padY}%;width:${padW}%;min-height:${padH}%;font-size:${baseFs.toFixed(1)}px;font-family:${S.mangaStyle.font||"sans-serif"};border-color:${b.translated?(S.mangaStyle.border||"#8b5cf6"):"#f59e0b"};opacity:${alpha}">
       <span class="lmb-t">${esc(b.tr)}</span>
       <span class="lib-mb-tag">${esc(badge)}</span>
-      <button class="lib-mb-x" title="Gizle">✕</button>
+      <div class="lib-mb-actions">
+        <button class="lib-mb-btn retrans" title="Yeniden Çevir">↻</button>
+        <button class="lib-mb-btn close" title="Gizle">✕</button>
+      </div>
     </div>`;
   }).join("");
 
   layer.querySelectorAll(".lib-mb").forEach(el => {
     const bi = Number(el.dataset.bi);
-    const xBtn = el.querySelector(".lib-mb-x");
-    xBtn.onclick = ev => { ev.stopPropagation(); el.remove(); };
+    const xBtn = el.querySelector(".lib-mb-btn.close") || el.querySelector(".lib-mb-x");
+    const rtBtn = el.querySelector(".lib-mb-btn.retrans");
+    if(xBtn) xBtn.onclick = ev => { ev.stopPropagation(); el.remove(); };
+    if(rtBtn) rtBtn.onclick = async ev => {
+      ev.stopPropagation();
+      const sp = el.querySelector(".lmb-t");
+      const origText = bubbles[bi]?.orig || bubbles[bi]?.tr || sp?.textContent || "";
+      if(sp) sp.textContent = "⏳…";
+      haptic("light");
+      try{
+        const out = await callAI({task:"text", stream:false, messages:[
+          {role:"system", content:`Bu manga konuşma balonunu ${langName(S.tgtLang)} diline daha doğal, akıcı ve kısa bir şekilde yeniden çevir. Sadece yeni çeviriyi yaz.`},
+          {role:"user", content:origText}
+        ]});
+        const cleanTr = out.trim();
+        if(sp) sp.textContent = cleanTr;
+        bubbles[bi].tr = cleanTr;
+        bubbles[bi].translated = true;
+        el.classList.remove("mb-untranslated");
+        const ch = R.book?.chapters?.[R.chapIdx];
+        if(ch?.mangaBubbles?.[pageIdx]?.[bi]){
+          ch.mangaBubbles[pageIdx][bi].tr = cleanTr;
+          ch.mangaBubbles[pageIdx][bi].translated = true;
+          dbPut(R.book);
+        }
+        toast("✅ Baloncuk yeniden çevrildi");
+      }catch(e){
+        if(sp) sp.textContent = bubbles[bi]?.tr || origText;
+        toast("Yeniden çeviri hatası: " + e.message);
+      }
+    };
     let sx=0, sy=0, ox=0, oy=0, dragged=false, holdT=null, lastTap=0;
     el.addEventListener("touchstart", ev => {
-      if(ev.target === xBtn) return;
+      if(ev.target === xBtn || ev.target === rtBtn) return;
       const t = ev.touches[0]; sx=t.clientX; sy=t.clientY;
       ox = el.offsetLeft; oy = el.offsetTop; dragged = false;
       holdT = setTimeout(() => { if(!dragged) el.style.opacity = "0.08"; }, 240);
     }, {passive:true});
     el.addEventListener("touchmove", ev => {
-      if(ev.target === xBtn) return;
+      if(ev.target === xBtn || ev.target === rtBtn) return;
       const t = ev.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if(Math.abs(dx)>6 || Math.abs(dy)>6){
         dragged = true; clearTimeout(holdT); el.style.opacity = String(alpha);
@@ -1647,7 +1823,7 @@ function renderLocalMangaBubbles(pageIdx, bubbles){
     }, {passive:true});
     el.addEventListener("touchend", async ev => {
       clearTimeout(holdT); el.style.opacity = String(alpha);
-      if(!dragged && ev.target !== xBtn){
+      if(!dragged && ev.target !== xBtn && ev.target !== rtBtn){
         const now = Date.now();
         if(now - lastTap < 320){
           const sp = el.querySelector(".lmb-t");
@@ -1811,56 +1987,99 @@ $("#rViewModeBtn").onclick = () => {
   S.reader.viewMode = nxt; saveState(); applyReaderPrefs(); renderCurrentChapter(); toast(names[nxt]);
 };
 
-let scrollSaveTimer = null, isScrollTicking = false, cachedMaxScroll = 0;
-function updateMaxScroll() {
-  const el = $("#rScroll");
-  if(el) cachedMaxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-}
-window.CAI_updateMaxScroll = updateMaxScroll;
-
+let scrollSaveTimer = null;
 $("#rScroll").addEventListener("scroll", () => {
-  if(!isScrollTicking) {
-    requestAnimationFrame(() => {
-      const el = $("#rScroll");
-      if(el) {
-        if(!cachedMaxScroll || cachedMaxScroll <= 1) cachedMaxScroll = Math.max(1, el.scrollHeight - el.clientHeight);
-        const pct = Math.min(100, Math.round((el.scrollTop / cachedMaxScroll) * 100));
-        $("#rProgFill").style.width = pct + "%";
-        $("#rJumpSlider").value = pct;
-        $("#rPctTxt").textContent = pct + "%";
-
-        if(S.reader.prefetch && pct >= 60 && R.book && R.chapIdx + 1 < R.book.chapters.length){
-          const nxt = R.book.chapters[R.chapIdx + 1];
-          if(nxt && !nxt.trText && !nxt.images?.length && R.prefetchingIdx !== R.chapIdx + 1){
-            R.prefetchingIdx = R.chapIdx + 1;
-            translateChapterAt(R.chapIdx + 1, true).finally(()=>{ if(R.prefetchingIdx === R.chapIdx + 1) R.prefetchingIdx = -1; });
-          }
-        }
-      }
-      isScrollTicking = false;
-    });
-    isScrollTicking = true;
-  }
+  const el = $("#rScroll"), max = Math.max(1, el.scrollHeight - el.clientHeight);
+  const pct = Math.min(100, Math.round((el.scrollTop / max) * 100));
+  $("#rProgFill").style.width = pct + "%";
+  $("#rJumpSlider").value = pct;
+  $("#rPctTxt").textContent = pct + "%";
 
   clearTimeout(scrollSaveTimer);
   scrollSaveTimer = setTimeout(() => {
     if(R.book){
-      const el = $("#rScroll");
-      if(el){
-        const max = cachedMaxScroll || Math.max(1, el.scrollHeight - el.clientHeight);
-        const pct = Math.min(100, Math.round((el.scrollTop / max) * 100));
-        if(!R.book.scrollMap) R.book.scrollMap = {};
-        R.book.scrollMap[R.chapIdx] = pct;
-        dbPut(R.book);
-      }
+      if(!R.book.scrollMap) R.book.scrollMap = {};
+      R.book.scrollMap[R.chapIdx] = pct;
+      dbPut(R.book);
     }
   }, 500);
+
+  if(S.reader.prefetch && pct >= 60 && R.book && R.chapIdx + 1 < R.book.chapters.length){
+    const nxt = R.book.chapters[R.chapIdx + 1];
+    if(nxt && !nxt.trText && !nxt.images?.length && R.prefetchingIdx !== R.chapIdx + 1){
+      R.prefetchingIdx = R.chapIdx + 1;
+      translateChapterAt(R.chapIdx + 1, true).finally(()=>{ if(R.prefetchingIdx === R.chapIdx + 1) R.prefetchingIdx = -1; });
+    }
+  }
 }, {passive:true});
 
 $("#rJumpSlider").oninput = e => {
-  const el = $("#rScroll"), max = Math.max(1, el.scrollHeight - el.clientHeight);
-  el.scrollTop = (Number(e.target.value)/100) * max;
+  const val = Number(e.target.value);
+  if(S.reader.mode === "paged" && R.totalPages > 1){
+    const targetPg = Math.min(R.totalPages - 1, Math.max(0, Math.round((val / 100) * (R.totalPages - 1))));
+    if(targetPg !== R.curPage){
+      R.curPage = targetPg;
+      renderPagedView();
+    }
+  } else {
+    const el = $("#rScroll"), max = Math.max(1, el.scrollHeight - el.clientHeight);
+    el.scrollTop = (val / 100) * max;
+  }
 };
+
+// Sayfa Sayfa Dokunmatik Alanları (Zen Mode)
+$("#pagedTouchLeft")?.addEventListener("click", e => {
+  e.stopPropagation();
+  haptic("light");
+  if(R.curPage > 0){
+    R.curPage--;
+    renderPagedView();
+  } else if(R.chapIdx > 0){
+    R.chapIdx--;
+    R.curPage = 999999;
+    renderCurrentChapter();
+  }
+});
+
+$("#pagedTouchRight")?.addEventListener("click", e => {
+  e.stopPropagation();
+  haptic("light");
+  if(R.curPage < R.totalPages - 1){
+    R.curPage++;
+    renderPagedView();
+  } else if(R.book && R.chapIdx < R.book.chapters.length - 1){
+    R.chapIdx++;
+    R.curPage = 0;
+    renderCurrentChapter();
+    toast(`Bölüm ${R.chapIdx + 1}`);
+  }
+});
+
+$("#pagedTouchCenter")?.addEventListener("click", e => {
+  e.stopPropagation();
+  $("#reader").classList.toggle("bars-hidden");
+});
+
+// Çeviriyi Kaldır & Yeniden Çevir Butonları
+$("#rClearTransBtn")?.addEventListener("click", async () => {
+  const ch = R.book?.chapters?.[R.chapIdx]; if(!ch || !ch.trText) return;
+  const ok = confirm("Bu bölümün çevirisi silinsin ve orijinal metne dönülsün mü?");
+  if(!ok) return;
+  delete ch.trText;
+  await dbPut(R.book);
+  toast("🗑️ Çeviri kaldırıldı, orijinal metin gösteriliyor");
+  renderCurrentChapter();
+});
+
+$("#rRetransBtn")?.addEventListener("click", async () => {
+  const ch = R.book?.chapters?.[R.chapIdx]; if(!ch) return;
+  const ok = confirm("Bu bölüm sıfırdan yeniden çevrilsin mi?");
+  if(!ok) return;
+  delete ch.trText;
+  await dbPut(R.book);
+  toast("🔄 Bölüm sıfırdan yeniden çevriliyor…");
+  await translateChapterAt(R.chapIdx, false);
+});
 
 let brStartY=0, brActive=false, brMoved=false, curBright=0.5, brightTimer=null;
 $("#rScroll").addEventListener("touchstart", e => {
@@ -1880,14 +2099,29 @@ $("#rScroll").addEventListener("touchmove", e => {
 }, {passive:true});
 $("#rScroll").addEventListener("click", e => {
   if(brMoved){ brMoved = false; return; }
-  if(window.getSelection()?.toString().trim() || e.target.closest("button,.lib-mb,.cbz-nav-bar,.chap-theory-card")) return;
+  if(window.getSelection()?.toString().trim() || e.target.closest("button,.lib-mb,.cbz-nav-bar,.chap-theory-card,.paged-touch-layer")) return;
   const w = window.innerWidth, x = e.clientX, el = $("#rScroll");
   if(x > w*0.28 && x < w*0.72) $("#reader").classList.toggle("bars-hidden");
-  else if(x >= w*0.72) el.scrollBy({top: el.clientHeight*0.82, behavior:"smooth"});
-  else el.scrollBy({top: -el.clientHeight*0.82, behavior:"smooth"});
+  else if(x >= w*0.72){
+    if(S.reader.mode === "paged" && R.curPage < R.totalPages - 1){ R.curPage++; renderPagedView(); }
+    else el.scrollBy({top: el.clientHeight*0.82, behavior:"smooth"});
+  } else {
+    if(S.reader.mode === "paged" && R.curPage > 0){ R.curPage--; renderPagedView(); }
+    else el.scrollBy({top: -el.clientHeight*0.82, behavior:"smooth"});
+  }
 });
 
 window.__onVolumeKey = dir => {
+  if(S.reader.mode === "paged"){
+    if(dir === "down"){
+      if(R.curPage < R.totalPages - 1){ R.curPage++; renderPagedView(); }
+      else if(R.book && R.chapIdx < R.book.chapters.length - 1){ R.chapIdx++; R.curPage = 0; renderCurrentChapter(); }
+    } else {
+      if(R.curPage > 0){ R.curPage--; renderPagedView(); }
+      else if(R.chapIdx > 0){ R.chapIdx--; R.curPage = 999999; renderCurrentChapter(); }
+    }
+    return;
+  }
   const el = $("#rScroll"); if(!el) return;
   el.scrollBy({top: dir==="down" ? el.clientHeight*0.82 : -el.clientHeight*0.82, behavior:"smooth"});
 };
@@ -1945,13 +2179,23 @@ $("#rAutoScrollBtn").onclick = () => {
 };
 
 $("#rCloseBtn").onclick = closeReader;
-$("#rPrevBtn").onclick = () => { if(R.chapIdx>0){ R.chapIdx--; R.mangaPageIdx=0; renderCurrentChapter(); } };
-$("#rNextBtn").onclick = () => { if(R.book && R.chapIdx<R.book.chapters.length-1){ R.chapIdx++; R.mangaPageIdx=0; renderCurrentChapter(); } };
+$("#rPrevBtn").onclick = () => {
+  if(S.reader.mode === "paged" && R.curPage > 0){
+    R.curPage--; renderPagedView(); return;
+  }
+  if(R.chapIdx > 0){ R.chapIdx--; R.curPage = 999999; R.mangaPageIdx = 0; renderCurrentChapter(); }
+};
+$("#rNextBtn").onclick = () => {
+  if(S.reader.mode === "paged" && R.curPage < R.totalPages - 1){
+    R.curPage++; renderPagedView(); return;
+  }
+  if(R.book && R.chapIdx < R.book.chapters.length - 1){ R.chapIdx++; R.curPage = 0; R.mangaPageIdx = 0; renderCurrentChapter(); }
+};
 $("#rSetBtn").onclick = () => openModal("rSetModal");
 $("#rChapsBtn").onclick = () => {
   if(!R.book) return;
   $("#chapList").innerHTML = R.book.chapters.map((c,i)=>`<div class="item" data-ci="${i}" style="cursor:pointer;${i===R.chapIdx?"border-color:var(--primary)":""}"><div class="item-body"><div class="item-title">${i+1}. ${esc(c.title||"Bölüm "+(i+1))}</div><div class="item-sub">${c.trText?"✅ Çevrildi":""}${R.book.scrollMap?.[i]?` • %${R.book.scrollMap[i]}`:""}</div></div></div>`).join("");
-  $$("#chapList [data-ci]").forEach(el=>el.onclick=()=>{ R.chapIdx=Number(el.dataset.ci); R.mangaPageIdx=0; renderCurrentChapter(); closeModal("chapModal"); });
+  $$("#chapList [data-ci]").forEach(el=>el.onclick=()=>{ R.chapIdx=Number(el.dataset.ci); R.mangaPageIdx=0; R.curPage=0; renderCurrentChapter(); closeModal("chapModal"); });
   openModal("chapModal");
 };
 
@@ -2030,6 +2274,12 @@ $("#rThemeSel").onchange = e => { S.reader.theme=e.target.value; saveState(); ap
 $("#rFontSel").onchange = e => { S.reader.font=e.target.value; saveState(); applyReaderPrefs(); };
 $("#rAlignSel").onchange = e => { S.reader.align=e.target.value; saveState(); applyReaderPrefs(); };
 $("#rWidthSel").onchange = e => { S.reader.width=e.target.value; saveState(); applyReaderPrefs(); };
+$("#rModeSel").onchange = e => { S.reader.mode=e.target.value; saveState(); applyReaderPrefs(); renderCurrentChapter(); };
+$("#rGapSel").onchange = e => { S.reader.gap=e.target.value; saveState(); applyReaderPrefs(); };
+$("#rMarginSel").onchange = e => { S.reader.margin=e.target.value; saveState(); applyReaderPrefs(); };
+$("#rTtsEngineSel").onchange = e => { S.reader.ttsEngine=e.target.value; saveState(); };
+$("#rTtsTiktokVoiceSel").onchange = e => { S.reader.tiktokVoice=e.target.value; saveState(); };
+$("#rAutoTransNextToggle").onchange = e => { S.reader.autoTransNext=e.target.checked; saveState(); };
 $("#rSizeRange").oninput = e => { S.reader.size=Number(e.target.value); saveState(); applyReaderPrefs(); };
 $("#rLhRange").oninput = e => { S.reader.lh=Number(e.target.value); saveState(); applyReaderPrefs(); };
 $("#rDimRange").oninput = e => { S.reader.dimmer=Number(e.target.value); $("#rDimVal").textContent=e.target.value; saveState(); applyNightFilter(); };
@@ -2386,6 +2636,7 @@ window.CAI = {
   debugLog, DEBUG_LOGS, getS:()=>S, setS:ns=>{ S={...defaultState(),...ns}; }, saveState, callAI, splitChunks, getModelForTask,
   dbAll, dbGet, dbPut, dbDel, mediaPut, mediaGet, extractPdfText, extractEpubText,
   openRealBrowser, addBrowserHistory, renderBrowserHistory, renderLibrary, openBookReader, renderCurrentChapter,
-  renderPromptUI, renderGlossary, renderSettingsUI, switchView, importBookFile, applyThemeAndAnim, R
+  renderPromptUI, renderGlossary, renderSettingsUI, switchView, importBookFile, applyThemeAndAnim, R,
+  renderPagedView, translateChapterAt
 };
 })();
