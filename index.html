@@ -2,1749 +2,1250 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Çevirmen AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06040b">
+<title>Çevirmen AI v10</title>
 <style>
-/* ==========================================================================
-   ÇEVİRMEN AI (v9.5 PRO) — KELIVO & LNREADER ULTRA-CLEAN 120HZ TASARIMI
-   Samsung Galaxy S20 FE (120Hz AMOLED) için donanım ivmeli fizik motoru
-   ========================================================================== */
-:root {
-  --bg: #06040b;
-  --surface: #0e0918;
-  --surface2: #161024;
-  --surface3: #201734;
-  --surface4: #2b1f45;
-  --border: #281c3e;
-  --border2: #3a285a;
-  --primary: #8b5cf6;
-  --primary2: #7c3aed;
-  --pink: #d946ef;
-  --accent: #c4b5fd;
-  --text: #f3f0fa;
-  --muted: #958ba8;
-  --danger: #f43f5e;
-  --ok: #10b981;
-  --warn: #f59e0b;
-  --cyan: #06b6d4;
-  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-  --r-font: Georgia, serif;
-  --r-size: 18px;
-  --r-lh: 1.8;
-  --r-align: left;
-  --r-p-gap: 1em;
-  --r-l-space: 0px;
-  --r-margin: 18px;
+:root{
+  --bg:#06040b; --surface:#0e0918; --surface2:#161024; --surface3:#211836;
+  --border:#281e3e; --border2:#3e2e61; --text:#f3eefc; --muted:#9589ae;
+  --primary:#8b5cf6; --primary2:#a855f7; --accent:#c4b5fd; --pink:#e879f9;
+  --danger:#f43f5e; --ok:#10b981; --warn:#f59e0b; --cyan:#22d3ee; --radius:16px;
+  --spring:cubic-bezier(0.22, 1, 0.36, 1);
+  --r-bg:#08060e; --r-fg:#ece6f7; --r-font:Georgia, "Times New Roman", serif;
+  --r-size:18px; --r-weight:400; --r-lh:1.82; --r-para:14px; --r-indent:0px;
+  --r-ls:0px; --r-pad-x:18px; --r-pad-y:20px; --r-align:left;
 }
+body.th-pink{--primary:#ec4899;--primary2:#d946ef;--accent:#f9a8d4;--pink:#fb7185;--border:#381c30;--border2:#542646}
+body.th-blue{--primary:#3b82f6;--primary2:#6366f1;--accent:#93c5fd;--pink:#818cf8;--bg:#040712;--surface:#0a1020;--surface2:#111a33;--surface3:#192547;--border:#1d2b4d;--border2:#2c4070}
+body.th-emerald{--primary:#10b981;--primary2:#14b8a6;--accent:#6ee7b7;--pink:#2dd4bf;--bg:#030a08;--surface:#081612;--surface2:#0f221c;--surface3:#153128;--border:#19382e;--border2:#255244}
+body.th-amoled{--bg:#000000;--surface:#06060a;--surface2:#0e0e16;--surface3:#171724;--border:#1b1b28;--border2:#2d2d42}
 
-/* AMOLED Gerçek Siyah Tema */
-body.th-amoled {
-  --bg: #000000;
-  --surface: #060608;
-  --surface2: #0f0f14;
-  --surface3: #181820;
-  --border: #1c1c28;
-  --border2: #2a2a3c;
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;
+  padding-bottom:calc(74px + env(safe-area-inset-bottom));line-height:1.45;
+  font-size:14px;-webkit-font-smoothing:antialiased;overflow-x:hidden;
 }
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(520px 320px at 95% -4%,color-mix(in srgb,var(--primary) 16%,transparent),transparent 68%),
+    radial-gradient(480px 320px at -8% 104%,color-mix(in srgb,var(--pink) 10%,transparent),transparent 68%);
+}
+body.th-amoled::before{background:none}
 
-/* Neon Pembe Tema */
-body.th-pink {
-  --primary: #ec4899;
-  --primary2: #db2777;
-  --accent: #fbcfe8;
-  --border: #3b1429;
-}
+/* PiP Kompakt Görünüm */
+body.pip-mode header, body.pip-mode nav.bnav, body.pip-mode .r-top, body.pip-mode .r-bot, body.pip-mode .r-mini-status, body.pip-mode #rSearchBar{display:none!important}
+body.pip-mode .r-scroll{padding:8px 10px!important}
+body.pip-mode .r-body{font-size:13px!important;line-height:1.5!important}
 
-/* Gece Mavisi Tema */
-body.th-blue {
-  --bg: #030712;
-  --surface: #0b1120;
-  --surface2: #111c34;
-  --surface3: #1e2e54;
-  --border: #1f3563;
-  --primary: #3b82f6;
-  --primary2: #2563eb;
-  --accent: #bfdbfe;
-}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
 
-/* Zümrüt Yeşili Tema */
-body.th-emerald {
-  --bg: #02110c;
-  --surface: #061c14;
-  --surface2: #0c2b20;
-  --surface3: #143e2f;
-  --border: #1b4d3b;
-  --primary: #10b981;
-  --primary2: #059669;
-  --accent: #a7f3d0;
-}
+/* 120Hz Akıcı Sekme Geçişleri */
+.view{display:none}
+.view.active{display:block}
+body.anim-fade .view.active{animation:aFade .18s var(--spring)}
+body.anim-slide .view.active{animation:aSlide .22s var(--spring)}
+body.anim-zoom .view.active{animation:aZoom .20s var(--spring)}
+body.anim-none .view.active{animation:none}
+@keyframes aFade{from{opacity:0}to{opacity:1}}
+@keyframes aSlide{from{opacity:0;transform:translate3d(16px,0,0)}to{opacity:1;transform:none}}
+@keyframes aZoom{from{opacity:0;transform:scale3d(.97,.97,1)}to{opacity:1;transform:none}}
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
+/* Üst Başlık (Blur'suz 120Hz GPU dostu) */
+header{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;
+  padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));
+  background:var(--bg);border-bottom:1px solid var(--border);
 }
+.logo{
+  width:32px;height:32px;border-radius:11px;display:grid;place-items:center;
+  font-weight:850;font-size:15px;flex:0 0 32px;color:#fff;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+}
+.hdr-mid{flex:1;min-width:0}
+.hdr-mid h1{font-size:14.5px;font-weight:750;line-height:1.1;display:flex;align-items:center;gap:6px}
+.hdr-pills{display:flex;align-items:center;gap:5px;margin-top:3px;flex-wrap:nowrap;overflow:hidden}
+.hdr-model{
+  display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:10.5px;font-weight:600;
+  background:var(--surface2);border:1px solid var(--border);padding:2px 8px;border-radius:999px;
+  cursor:pointer;max-width:38vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.lr-badge{
+  display:inline-flex;align-items:center;gap:3px;color:#fde68a;font-size:10.5px;font-weight:700;
+  background:#f59e0b1a;border:1px solid #f59e0b55;padding:2px 8px;border-radius:999px;
+  cursor:pointer;white-space:nowrap;flex:0 0 auto;
+}
+.hdr-actions{display:flex;gap:6px;flex:0 0 auto}
+.icon-btn{
+  width:32px;height:32px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);display:grid;place-items:center;
+  font-size:14px;position:relative;transition:transform .12s var(--spring),border-color .15s;
+}
+.icon-btn:active{transform:scale(.91);border-color:var(--primary)}
+.notif-badge{
+  position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:999px;
+  background:var(--danger);color:#fff;font-size:9.5px;font-weight:800;
+  display:none;align-items:center;justify-content:center;padding:0 4px;
+}
+.notif-badge.show{display:flex}
 
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow-x: hidden;
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
-  touch-action: manipulation;
-  overscroll-behavior-y: contain;
-}
-
-/* 120Hz GPU Donanım İvmeli Akıcı Geçişler */
-.anim-fade .view, .anim-fade .modal.open, .anim-fade .card {
-  animation: s20Fade .18s var(--ease-spring);
-}
-@keyframes s20Fade {
-  from { opacity: 0; transform: scale(0.985); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.anim-slide .view {
-  animation: s20Slide .20s var(--ease-spring);
-}
-@keyframes s20Slide {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-/* Üst Başlık (Header) — Minimal & Sade */
-header {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--border);
-}
-
-.logo-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, var(--primary), var(--pink));
-  display: grid;
-  place-items: center;
-  font-weight: 850;
-  font-size: 16px;
-  color: #fff;
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--primary) 40%, transparent);
-}
-
-.hdr-mid {
-  display: flex;
-  flex-direction: column;
-}
-
-.hdr-mid h1 {
-  font-size: 13.5px;
-  font-weight: 750;
-  letter-spacing: .2px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.hdr-pills {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 1px;
-}
-
-.hdr-model, .lr-badge {
-  font-size: 10px;
-  font-weight: 650;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  color: var(--accent);
-  cursor: pointer;
-}
-
-.lr-badge {
-  color: #fde047;
-  border-color: #ca8a0455;
-  background: #ca8a0418;
-}
-
-.hdr-actions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  display: grid;
-  place-items: center;
-  font-size: 15px;
-  cursor: pointer;
-  position: relative;
-  transition: transform .12s var(--ease-spring), border-color .12s;
-}
-.icon-btn:active { transform: scale(0.92); border-color: var(--primary); }
-
-.notif-badge {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  font-size: 9px;
-  font-weight: 800;
-  background: var(--danger);
-  color: #fff;
-  border-radius: 999px;
-  min-width: 14px;
-  height: 14px;
-  line-height: 14px;
-  text-align: center;
-  padding: 0 3px;
-  border: 1.5px solid var(--bg);
-  display: none;
-}
+.clip-banner{display:none;align-items:center;gap:8px;padding:8px 12px;background:#1c1033;border-bottom:1px solid var(--primary);font-size:12.5px}
+.clip-banner.show{display:flex}
 
 /* Ana İçerik & Kartlar */
-main {
-  padding: 10px 10px calc(76px + env(safe-area-inset-bottom));
-  max-width: 900px;
-  margin: 0 auto;
+main{max-width:860px;margin:0 auto;padding:10px 12px}
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:13px 14px;margin-bottom:10px;
+}
+.card-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.card-head h2{font-size:14px;color:var(--accent);font-weight:750;flex:1;min-width:100px}
+label{display:block;font-size:11.5px;color:var(--muted);margin:8px 0 4px;font-weight:500}
+input,textarea,select{
+  width:100%;background:var(--surface2);color:var(--text);border:1px solid var(--border);
+  border-radius:11px;padding:8px 11px;font-size:13.5px;outline:none;
+  transition:border-color .15s,background .15s;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--primary);background:var(--surface3)}
+textarea{resize:vertical;min-height:108px;line-height:1.58}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.row > .grow{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+
+/* Butonlar & Haplar */
+.btn{
+  flex:0 0 auto;border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  padding:7px 12px;border-radius:11px;font-size:12px;font-weight:650;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+  transition:transform .12s var(--spring),opacity .15s,border-color .15s;
+}
+.btn:active{transform:scale(.95)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn.primary{background:linear-gradient(135deg,var(--primary),var(--primary2));border:none;color:#fff}
+.btn.pink{background:linear-gradient(135deg,var(--primary2),var(--pink));border:none;color:#fff}
+.btn.danger{background:#f43f5e1a;border-color:#f43f5e44;color:#fda4af}
+.btn.ok{background:#10b9811a;border-color:#10b98144;color:#6ee7b7}
+.btn.warn{background:#f59e0b1a;border-color:#f59e0b44;color:#fde68a}
+.btn.small{padding:5px 9px;font-size:11.5px;border-radius:9px}
+.btn.pill{border-radius:999px}
+.btn.grow{flex:1}
+
+.seg-tabs{
+  display:flex;gap:4px;background:var(--surface2);padding:4px;border-radius:13px;
+  border:1px solid var(--border);margin-bottom:10px;
+}
+.seg-tab{
+  flex:1;border:none;background:transparent;color:var(--muted);padding:7px 8px;
+  border-radius:10px;font-size:12px;font-weight:700;transition:background .16s var(--spring),color .16s;
+}
+.seg-tab.active{background:var(--primary);color:#fff}
+
+.pills-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:none}
+.pills-scroll::-webkit-scrollbar{display:none}
+.pill-chip{
+  flex:0 0 auto;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:650;
+  background:var(--surface2);border:1px solid var(--border);color:var(--muted);
+}
+.pill-chip.active{background:color-mix(in srgb,var(--primary) 24%,var(--surface2));border-color:var(--primary);color:var(--text)}
+
+.meta{font-size:11.5px;color:var(--muted)}
+.progress{height:4px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:8px;display:none}
+.progress.on{display:block}
+.progress > div{height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--pink));transition:width .22s var(--spring)}
+.status{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px;line-height:1.4}
+.status.error{color:#fda4af}
+.status.ok{color:#6ee7b7}
+.status.warn{color:#fde68a}
+.spin{width:12px;height:12px;border:2px solid #fff5;border-top-color:#fff;border-radius:50%;animation:sp .65s linear infinite;display:none}
+.busy .spin{display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.switch{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:10px;font-size:13px}
+.switch input{
+  width:40px;height:22px;appearance:none;background:var(--border2);border-radius:20px;
+  position:relative;cursor:pointer;flex:0 0 40px;padding:0;border:none;transition:background .18s;
+}
+.switch input::after{
+  content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;
+  background:#fff;transition:transform .18s var(--spring);
+}
+.switch input:checked{background:var(--primary)}
+.switch input:checked::after{transform:translateX(18px)}
+
+/* Kütüphane — Kaldığın Yerden Devam Et & Yeni Bölümler Kutucuğu */
+.continue-card{
+  display:flex;gap:12px;align-items:center;padding:12px;border-radius:var(--radius);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 18%,var(--surface)),var(--surface2));
+  border:1px solid color-mix(in srgb,var(--primary) 45%,var(--border));margin-bottom:10px;cursor:pointer;
+}
+.continue-cover{
+  width:56px;height:78px;border-radius:10px;object-fit:cover;background:var(--surface3);
+  flex:0 0 56px;display:grid;place-items:center;font-size:22px;overflow:hidden;
+}
+.continue-info{flex:1;min-width:0}
+.continue-tag{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--accent)}
+.continue-title{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.continue-ch{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.mini-bar{height:5px;border-radius:99px;background:var(--surface3);overflow:hidden;margin-top:7px}
+.mini-bar > div{height:100%;background:linear-gradient(90deg,var(--primary),var(--pink));border-radius:99px}
+
+.updates-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:11px 13px;margin-bottom:10px;
+}
+.update-row{
+  display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);
+}
+.update-row:last-child{border-bottom:none;padding-bottom:2px}
+.update-thumb{
+  width:38px;height:50px;border-radius:8px;object-fit:cover;background:var(--surface2);
+  flex:0 0 38px;display:grid;place-items:center;font-size:16px;overflow:hidden;
+}
+.update-badge{
+  display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:750;
+  background:#10b98122;color:#6ee7b7;border:1px solid #10b98144;
 }
 
-.view { display: none; }
-.view.active { display: block; }
+/* Kütüphane Kitap Izgarası (Kelivo/LNReader Tarzı) */
+.lib-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:600px){.lib-grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:340px){.lib-grid{grid-template-columns:repeat(2,1fr)}}
+.book-card{
+  position:relative;border-radius:13px;overflow:hidden;background:var(--surface);
+  border:1px solid var(--border);cursor:pointer;display:flex;flex-direction:column;
+  transition:transform .14s var(--spring),border-color .15s;
+}
+.book-card:active{transform:scale(.97);border-color:var(--primary)}
+.book-cover{
+  position:relative;aspect-ratio:2/3;background:linear-gradient(145deg,var(--surface2),var(--surface3));
+  display:grid;place-items:center;font-size:28px;overflow:hidden;
+}
+.book-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.book-badge-top{
+  position:absolute;top:6px;left:6px;background:rgba(6,4,11,.85);color:#fff;
+  font-size:10px;font-weight:750;padding:2px 6px;border-radius:7px;border:1px solid rgba(255,255,255,.12);
+}
+.book-badge-new{
+  position:absolute;top:6px;right:6px;background:var(--primary);color:#fff;
+  font-size:10px;font-weight:800;padding:2px 6px;border-radius:7px;
+}
+.book-actions-mini{
+  position:absolute;bottom:6px;right:6px;display:flex;gap:4px;
+}
+.book-mini-btn{
+  width:24px;height:24px;border-radius:7px;border:none;background:rgba(6,4,11,.82);
+  color:#fff;font-size:11px;display:grid;place-items:center;
+}
+.book-meta{padding:7px 8px 8px}
+.book-title{
+  font-size:12px;font-weight:700;line-height:1.3;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:31px;
+}
+.book-sub{font-size:10.5px;color:var(--muted);margin-top:3px;display:flex;justify-content:space-between}
 
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 12px 13px;
-  margin-bottom: 10px;
-  position: relative;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+/* İndirme Kuyruğu Çubuğu */
+.dl-queue{
+  display:none;align-items:center;gap:8px;padding:9px 12px;margin-bottom:10px;
+  background:var(--surface2);border:1px solid var(--primary);border-radius:12px;font-size:12px;
 }
+.dl-queue.show{display:flex}
 
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+/* Çeviri & Sohbet */
+.lang-bar{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.lang-bar select{flex:1;padding:7px 10px;font-size:13px}
+.swap{width:34px;height:34px;padding:0;border-radius:50%;flex:0 0 34px;font-size:14px}
+.out-box{
+  white-space:pre-wrap;word-wrap:break-word;line-height:1.8;font-size:15px;min-height:100px;
+  background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:13px;color:var(--text);
 }
+.out-box:empty::before{content:"Çeviri burada görünecek.";color:var(--muted);font-size:13px}
+.split-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.split-pane{background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:10px;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;max-height:300px;overflow-y:auto}
+@media(max-width:520px){.split-compare{grid-template-columns:1fr}}
 
-.card-head h2, .card-head h3 {
-  font-size: 13.5px;
-  font-weight: 750;
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.chat-box{
+  display:flex;flex-direction:column;gap:8px;min-height:46vh;max-height:58vh;
+  overflow-y:auto;padding:8px 2px;margin-bottom:8px;
 }
+.msg{max-width:88%;padding:10px 13px;border-radius:15px;font-size:13.5px;line-height:1.58;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px}
+.chat-img-prev{max-width:140px;max-height:100px;border-radius:9px;margin-bottom:6px;display:block}
 
-.meta {
-  font-size: 11.5px;
-  color: var(--muted);
-  line-height: 1.45;
+/* Ayarlar & Araçlar Hub */
+.tools-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.tool-tile{
+  display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:13px;
+  background:var(--surface);border:1px solid var(--border);text-align:left;
+  transition:transform .12s var(--spring),border-color .15s;
 }
+.tool-tile:active{transform:scale(.97);border-color:var(--primary)}
+.tool-ico{
+  width:36px;height:36px;border-radius:10px;background:var(--surface2);display:grid;
+  place-items:center;font-size:18px;flex:0 0 36px;
+}
+.tool-tile strong{display:block;font-size:12.5px;color:var(--text)}
+.tool-tile span{display:block;font-size:11px;color:var(--muted)}
 
-/* Butonlar & Kontroller */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 7px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface2);
-  color: var(--text);
-  font-size: 12.5px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: transform .12s var(--ease-spring), background .12s, border-color .12s;
-  white-space: nowrap;
+.ext-item{
+  display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;
+  background:var(--surface2);border:1px solid var(--border);margin-bottom:7px;
 }
-.btn:active { transform: scale(0.95); }
-.btn.primary {
-  background: linear-gradient(135deg, var(--primary), var(--primary2));
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--primary) 35%, transparent);
-}
-.btn.pink {
-  background: linear-gradient(135deg, #ec4899, #db2777);
-  border-color: transparent;
-  color: #fff;
-}
-.btn.ok {
-  background: #10b98124;
-  border-color: #10b98155;
-  color: #6ee7b7;
-}
-.btn.danger {
-  background: #f43f5e20;
-  border-color: #f43f5e55;
-  color: #fda4af;
-}
-.btn.warn {
-  background: #f59e0b22;
-  border-color: #f59e0b55;
-  color: #fde68a;
-}
-.btn.small {
-  padding: 4px 8px;
-  font-size: 11px;
-  border-radius: 8px;
-}
-.btn.grow { flex: 1; }
+.ext-ico{width:38px;height:38px;border-radius:10px;background:var(--surface3);display:grid;place-items:center;font-size:18px;flex:0 0 38px;overflow:hidden}
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+/* Alt Navigasyon (5 Sade Sekme) */
+nav.bnav{
+  position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;
+  background:var(--surface);border-top:1px solid var(--border);
+  padding:5px 4px calc(5px + env(safe-area-inset-bottom));
 }
-.row.wrap { flex-wrap: wrap; }
-.grow { flex: 1; min-width: 0; }
+nav.bnav button{
+  flex:1;border:none;background:transparent;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:5px 2px;font-size:10.5px;font-weight:650;position:relative;
+  transition:color .15s,transform .12s var(--spring);
+}
+nav.bnav button .ni{font-size:18px;line-height:1.1}
+nav.bnav button.active{color:var(--accent)}
+nav.bnav button.active .ni{transform:translateY(-1px)}
+nav.bnav button:active{transform:scale(.93)}
 
-input, select, textarea {
-  width: 100%;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text);
-  padding: 8px 10px;
-  font-size: 13px;
-  outline: none;
-  transition: border-color .14s;
-  user-select: text;
+/* ===================== KELIVO TARZI SÜRÜKLEYİCİ KİTAP OKUYUCU ===================== */
+#reader{
+  position:fixed;inset:0;z-index:60;display:none;flex-direction:column;
+  background:var(--r-bg);color:var(--r-fg);
 }
-input:focus, select:focus, textarea:focus {
-  border-color: var(--primary);
-}
-textarea {
-  min-height: 85px;
-  resize: vertical;
-  line-height: 1.5;
-}
+#reader.open{display:flex}
 
-label {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted);
-  margin: 7px 0 3px;
-  text-transform: uppercase;
-  letter-spacing: .4px;
+.r-top{
+  position:fixed;top:0;left:0;right:0;z-index:66;display:flex;align-items:center;gap:8px;
+  padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top));
+  background:rgba(12,8,22,.96);border-bottom:1px solid var(--border);color:#f3eefc;
+  transform:translate3d(0,0,0);transition:transform .22s var(--spring),opacity .18s;
 }
+.r-bot{
+  position:fixed;left:0;right:0;bottom:0;z-index:66;
+  background:rgba(12,8,22,.96);border-top:1px solid var(--border);color:#f3eefc;
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  transform:translate3d(0,0,0);transition:transform .22s var(--spring),opacity .18s;
+}
+#reader.bars-hidden .r-top{transform:translate3d(0,-110%,0);opacity:0;pointer-events:none}
+#reader.bars-hidden .r-bot{transform:translate3d(0,110%,0);opacity:0;pointer-events:none}
 
-/* Şalter (Switch) */
-.switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 0;
-  cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 550;
-  gap: 10px;
-}
-.switch input { display: none; }
-.switch span.slider {
-  width: 38px;
-  height: 22px;
-  background: var(--surface3);
-  border: 1px solid var(--border2);
-  border-radius: 999px;
-  position: relative;
-  transition: background .18s var(--ease-spring);
-  flex-shrink: 0;
-}
-.switch span.slider::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform .18s var(--ease-spring);
-}
-.switch input:checked + span.slider {
-  background: var(--primary);
-  border-color: var(--primary);
-}
-.switch input:checked + span.slider::after {
-  transform: translateX(16px);
-}
+.r-title-wrap{flex:1;min-width:0}
+.r-book-title{font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-ch-title{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
-.chip {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: all .12s var(--ease-spring);
+.r-seek-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.r-seek-row input[type=range]{flex:1;accent-color:var(--primary);padding:0;height:4px;background:var(--surface3);border:none}
+.r-bot-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.r-nav-btn{
+  border:none;background:transparent;color:#d6cde8;display:flex;flex-direction:column;
+  align-items:center;gap:3px;padding:6px 2px;border-radius:10px;font-size:10.5px;font-weight:650;
 }
-.chip.active {
-  background: color-mix(in srgb, var(--primary) 22%, transparent);
-  border-color: var(--primary);
-  color: var(--accent);
+.r-nav-btn:active{background:var(--surface2);color:#fff}
+.r-nav-btn span:first-child{font-size:17px}
+
+#rSearchBar{
+  position:fixed;top:calc(54px + env(safe-area-inset-top));left:10px;right:10px;z-index:67;
+  display:none;gap:6px;align-items:center;padding:7px 9px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--primary);
+}
+#rSearchBar.show{display:flex}
+
+/* Okuma Alanı — Dikey & Sayfa Sayfa (Pagination) */
+.r-scroll{
+  flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  padding:calc(16px + env(safe-area-inset-top)) var(--r-pad-x) calc(38px + env(safe-area-inset-bottom));
+}
+#reader.mode-paged .r-scroll{
+  overflow:hidden;display:flex;flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top)) var(--r-pad-x) calc(32px + env(safe-area-inset-bottom));
+}
+.r-body{
+  max-width:740px;margin:0 auto;font-family:var(--r-font);font-size:var(--r-size);
+  font-weight:var(--r-weight);line-height:var(--r-lh);letter-spacing:var(--r-ls);
+  text-align:var(--r-align);word-break:break-word;
+}
+.r-body p{margin-bottom:var(--r-para);text-indent:var(--r-indent)}
+.r-body p.tts-active{background:color-mix(in srgb,var(--primary) 26%,transparent);border-radius:6px;padding:2px 4px}
+.r-body .dlg-span{color:var(--accent)}
+.r-body mark{background:#f59e0b55;color:inherit;border-radius:4px;padding:0 2px}
+
+/* Sayfa Sayfa Animasyonlu Kap */
+#reader.mode-paged .r-body{
+  width:100%;flex:1;overflow:hidden;transition:opacity .14s var(--spring),transform .18s var(--spring);
+}
+.r-mini-status{
+  position:fixed;left:0;right:0;bottom:0;z-index:62;display:flex;align-items:center;justify-content:space-between;
+  padding:4px 14px calc(4px + env(safe-area-inset-bottom));font-size:10.5px;
+  color:var(--muted);background:var(--r-bg);pointer-events:none;opacity:.85;
 }
 
-.pill-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--surface2);
-  color: var(--accent);
-  border: 1px solid var(--border);
+/* Manga Okuyucu & Modern Sürüklenebilir Baloncuklar */
+.manga-wrap{position:relative;max-width:860px;margin:0 auto;user-select:none}
+.manga-page{position:relative;margin-bottom:2px;line-height:0}
+.manga-page img{width:100%;height:auto;display:block}
+.manga-bubble{
+  position:absolute;padding:7px 10px;border-radius:16px;font-weight:750;text-align:center;
+  display:flex;align-items:center;justify-content:center;line-height:1.28;
+  box-shadow:0 4px 16px rgba(0,0,0,.38);touch-action:none;cursor:grab;
 }
-.pill-tag.ok { background: #10b98120; color: #6ee7b7; border-color: #10b98144; }
-.pill-tag.warn { background: #f59e0b20; color: #fde68a; border-color: #f59e0b44; }
-.pill-tag.danger { background: #f43f5e20; color: #fda4af; border-color: #f43f5e44; }
+.manga-bubble:active{cursor:grabbing}
 
-/* Kütüphane Izgarası (Book Grid) */
-.book-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
-  gap: 10px;
+/* Alt Çekmeceler (Bottom Sheets) & Modallar */
+.modal{
+  position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(4,2,10,.72);padding:0;
 }
-.book-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-  position: relative;
-  transition: transform .14s var(--ease-spring), border-color .14s;
+.modal.open{display:flex;animation:mBg .18s ease-out}
+.modal.center{align-items:center;padding:14px}
+@keyframes mBg{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:100%;max-width:640px;max-height:84vh;overflow-y:auto;
+  background:var(--surface);border:1px solid var(--border2);border-bottom:none;
+  border-radius:22px 22px 0 0;padding:14px 15px calc(18px + env(safe-area-inset-bottom));
+  animation:sUp .22s var(--spring);
 }
-.book-card:active { transform: scale(0.97); border-color: var(--primary); }
-.book-cov {
-  height: 150px;
-  background: linear-gradient(135deg, #1b0e33, #0b0718);
-  display: grid;
-  place-items: center;
-  position: relative;
-  overflow: hidden;
-}
-.book-cov img { width: 100%; height: 100%; object-fit: cover; }
-.book-cov .ph { font-size: 32px; opacity: .65; }
-.book-badge {
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  font-size: 9px;
-  font-weight: 800;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: #06040bd8;
-  color: var(--accent);
-  border: 1px solid var(--border2);
-}
-.book-status-dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  font-size: 10px;
-  padding: 1px 4px;
-  border-radius: 5px;
-  background: #06040bd8;
-  border: 1px solid var(--border2);
-}
-.book-info {
-  padding: 7px 8px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.book-title {
-  font-size: 12px;
-  font-weight: 700;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.35;
-}
-.book-meta { font-size: 10px; color: var(--muted); }
-.book-prog {
-  height: 3px;
-  background: var(--border);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-top: auto;
-}
-.book-prog > div { height: 100%; background: linear-gradient(90deg, var(--primary), var(--pink)); }
-.book-acts { display: flex; gap: 3px; padding: 0 6px 6px; }
-.book-acts .btn { flex: 1; padding: 3px; font-size: 10.5px; }
+.modal.center .sheet{border-bottom:1px solid var(--border2);border-radius:18px;max-height:82vh}
+@keyframes sUp{from{transform:translate3d(0,36px,0);opacity:.4}to{transform:none;opacity:1}}
+.sheet-handle{width:38px;height:4px;border-radius:99px;background:var(--border2);margin:0 auto 10px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sheet-head h3{font-size:15px;font-weight:750;color:var(--accent)}
 
-/* KELIVO / LNREADER TARZI YENİ BÖLÜM BİLDİRİM VİTRİNİ */
-.feed-box {
-  background: linear-gradient(135deg, #180e2f, #0d0819);
-  border: 1px solid var(--primary2);
-  border-radius: 12px;
-  padding: 10px 11px;
-  margin-bottom: 10px;
+.swatch-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.swatch{
+  padding:7px 12px;border-radius:10px;font-size:11.5px;font-weight:700;
+  border:2px solid var(--border);cursor:pointer;
 }
-.feed-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 190px;
-  overflow-y: auto;
-  margin-top: 6px;
-}
-.feed-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 8px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: transform .1s;
-}
-.feed-item:active { transform: scale(0.98); }
-.feed-title { font-size: 11.5px; font-weight: 700; color: var(--text); }
-.feed-chap { font-size: 10.5px; color: var(--accent); }
+.swatch.active{border-color:var(--primary)}
 
-/* Alt Gezinme Çubuğu (Bottom Nav) — Sade, Taşmayan */
-nav.bnav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 40;
-  display: flex;
-  gap: 2px;
-  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--bg) 94%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid var(--border);
+#lightbox{
+  position:fixed;inset:0;z-index:95;display:none;place-items:center;
+  background:rgba(0,0,0,.92);padding:16px;
 }
-nav.bnav button {
-  flex: 1;
-  border: none;
-  background: none;
-  color: var(--muted);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: 9.5px;
-  font-weight: 650;
-  padding: 5px 2px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: color .12s, background .12s;
-}
-nav.bnav button span.ic { font-size: 16px; line-height: 1; }
-nav.bnav button.active {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--primary) 18%, transparent);
-}
+#lightbox.open{display:grid}
+#lightbox img{max-width:100%;max-height:92vh;border-radius:10px}
 
-/* ==========================================================================
-   TAM EKRAN OKUYUCU (KELIVO / LNREADER ZEN ARAYÜZÜ)
-   ========================================================================== */
-#reader {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: #080510;
-  color: #ece6f7;
-  display: none;
-  flex-direction: column;
-  user-select: text;
+#toast{
+  position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));z-index:110;
+  transform:translate3d(-50%,16px,0);opacity:0;pointer-events:none;
+  background:var(--surface3);color:#fff;border:1px solid var(--primary);
+  padding:9px 15px;border-radius:999px;font-size:12.5px;font-weight:650;
+  max-width:90vw;text-align:center;transition:transform .2s var(--spring),opacity .18s;
 }
-#reader.open { display: flex; }
-#reader.rt-amoled { background: #000000; color: #d8d4e6; }
-#reader.rt-sepia { background: #f5ecd7; color: #2b2113; }
-#reader.rt-light { background: #fafafa; color: #18181b; }
-
-/* Okuyucu Üst & Alt Barlar — Zen Gizleme/Gösterme */
-.r-top, .r-bot {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  background: color-mix(in srgb, var(--bg) 95%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--border);
-  transition: transform .22s var(--ease-spring), opacity .22s var(--ease-spring);
-  z-index: 110;
-}
-.r-top {
-  padding-top: calc(6px + env(safe-area-inset-top));
-}
-.r-bot {
-  border-bottom: none;
-  border-top: 1px solid var(--border);
-  padding-bottom: calc(6px + env(safe-area-inset-bottom));
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* Zen Modu: Ortaya Tek Dokunuşta Menüleri Tamamen Gizle */
-#reader.bars-hidden .r-top {
-  transform: translateY(-110%);
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-}
-#reader.bars-hidden .r-bot {
-  transform: translateY(110%);
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-}
-
-.r-prog-line { height: 2px; background: var(--border); width: 100%; }
-.r-prog-line > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--pink)); transition: width .15s; }
-
-/* Okuyucu Gövdesi & Kaydırma Alanı */
-.r-scroll {
-  flex: 1;
-  overflow-y: auto;
-  position: relative;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Sayfa Sayfa (Paged) Modu için Dokunmatik Alanlar */
-.paged-touch-layer {
-  position: absolute;
-  inset: 0;
-  display: none;
-  z-index: 90;
-  pointer-events: auto;
-}
-#reader.mode-paged .paged-touch-layer {
-  display: grid;
-  grid-template-columns: 28% 44% 28%;
-}
-.paged-touch-left, .paged-touch-center, .paged-touch-right {
-  height: 100%;
-}
-
-.r-body {
-  max-width: 760px;
-  margin: 0 auto;
-  word-wrap: break-word;
-  padding: var(--r-margin) var(--r-margin) 90px;
-  font-family: var(--r-font);
-  font-size: var(--r-size);
-  line-height: var(--r-lh);
-  text-align: var(--r-align);
-  letter-spacing: var(--r-l-space);
-}
-
-.r-body p {
-  margin-bottom: var(--r-p-gap);
-  position: relative;
-  user-select: text;
-}
-
-.r-body .biling-orig {
-  display: block;
-  font-size: .84em;
-  opacity: .62;
-  margin-bottom: 4px;
-  font-style: italic;
-  border-left: 2px solid var(--border2);
-  padding-left: 8px;
-}
-
-/* F3: LitRPG / Sistem Bildirim Kutusu */
-.litrpg-box {
-  margin: 1.1em 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #130a26, #0b1329);
-  border: 1.5px solid var(--primary);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--primary) 28%, transparent);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .88em;
-  line-height: 1.55;
-  color: #e0f2fe;
-}
-.litrpg-box::before {
-  content: "⚡ SİSTEM BİLDİRİMİ";
-  display: block;
-  font-size: 10px;
-  letter-spacing: 1.2px;
-  font-weight: 800;
-  color: var(--cyan);
-  margin-bottom: 5px;
-  border-bottom: 1px solid #22d3ee33;
-  padding-bottom: 3px;
-}
-
-.r-title {
-  font-size: 1.28em;
-  font-weight: 800;
-  color: var(--accent);
-  margin-bottom: 16px;
-  line-height: 1.35;
-}
-
-.dlg-span { color: #e879f9; font-weight: 550; }
-#reader.rt-sepia .dlg-span, #reader.rt-light .dlg-span { color: #7c3aed; }
-.hl-mark { background: #a855f744; border-bottom: 2px solid var(--pink); border-radius: 2px; padding: 0 2px; }
-.bionic-b { font-weight: 800; color: inherit; }
-.tts-active {
-  background: color-mix(in srgb, var(--primary) 25%, transparent);
-  border-left: 3px solid var(--pink);
-  padding: 3px 6px;
-  border-radius: 4px;
-}
-
-/* ==========================================================================
-   MANGA BALONCUKLARI — SIFIR SIZINTILI, RENK ADAPTİF, SÜRÜKLENEBİLİR
-   ========================================================================== */
-.cbz-page-wrap {
-  position: relative;
-  margin: 10px auto;
-  max-width: 100%;
-  display: block;
-}
-.cbz-page-wrap img { width: 100%; display: block; border-radius: 6px; }
-
-.lib-mb-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 12;
-  overflow: hidden;
-}
-.lib-mb-layer.hide-bubbles .lib-mb { opacity: 0 !important; pointer-events: none !important; }
-
-.lib-mb {
-  position: absolute;
-  background: #ffffff;
-  color: #090612;
-  border: 2px solid #8b5cf6;
-  border-radius: 16px;
-  padding: 7px 9px;
-  font-weight: 750;
-  line-height: 1.25;
-  text-align: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 10px 5px rgba(255,255,255,0.96), 0 4px 16px rgba(0,0,0,0.65);
-  pointer-events: auto;
-  overflow-wrap: anywhere;
-  hyphens: auto;
-  user-select: none;
-  touch-action: none;
-  transition: opacity .12s;
-}
-.lib-mb.mb-dark {
-  background: #120a21;
-  color: #ffffff;
-  border-color: #c084fc;
-  box-shadow: 0 0 10px 5px rgba(18,10,33,0.96), 0 4px 16px rgba(0,0,0,0.75);
-}
-.lib-mb.mb-sfx {
-  background: #86198f;
-  color: #ffffff;
-  border: 2px solid #ffffff;
-  border-radius: 9px;
-  box-shadow: 0 0 9px 3px rgba(134,25,143,0.9), 0 3px 12px rgba(0,0,0,0.65);
-}
-.lib-mb.mb-thought { border-style: dashed; border-radius: 22px; }
-.lib-mb.mb-untranslated {
-  background: #fffbeb;
-  color: #92400e;
-  border: 2px dashed #f59e0b;
-  box-shadow: 0 0 9px 4px rgba(255,251,235,0.94);
-}
-
-.lib-mb-tag {
-  position: absolute;
-  bottom: -8px;
-  left: 6px;
-  font-size: 8.5px;
-  font-weight: 800;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: #8b5cf6;
-  color: #fff;
-  box-shadow: 0 1px 4px rgba(0,0,0,.5);
-  pointer-events: none;
-}
-.lib-mb-actions {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  display: flex;
-  gap: 3px;
-  pointer-events: auto;
-}
-.lib-mb-btn {
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  border: none;
-  color: #fff;
-  font-size: 10px;
-  line-height: 19px;
-  text-align: center;
-  padding: 0;
-  cursor: pointer;
-  box-shadow: 0 2px 5px rgba(0,0,0,.5);
-}
-.lib-mb-btn.retrans { background: #8b5cf6; }
-.lib-mb-btn.close { background: #f43f5e; }
-
-/* Seçim Menüsü & Toast & Modallar */
-.sel-bar {
-  position: fixed;
-  bottom: 84px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 125;
-  background: var(--surface2);
-  border: 1px solid var(--primary);
-  border-radius: 999px;
-  padding: 5px 8px;
-  display: none;
-  gap: 4px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.7);
-  max-width: 95vw;
-  overflow-x: auto;
-}
-.sel-bar.show { display: flex; }
-
-.modal {
-  position: fixed;
-  inset: 0;
-  z-index: 140;
-  background: #04020ad6;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  display: none;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 8px;
-}
-.modal.open { display: flex; animation: s20Fade .18s var(--ease-spring); }
-.sheet {
-  width: 100%;
-  max-width: 580px;
-  max-height: 88vh;
-  overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--border2);
-  border-radius: 18px;
-  padding: 13px;
-  box-shadow: 0 -8px 32px rgba(0,0,0,.7);
-}
-.sheet-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-}
-.sheet-head h3 { flex: 1; font-size: 14px; color: var(--accent); }
-
-#toast {
-  position: fixed;
-  bottom: 82px;
-  left: 50%;
-  transform: translateX(-50%) translateY(20px);
-  z-index: 250;
-  background: var(--surface2);
-  color: var(--text);
-  border: 1px solid var(--primary);
-  padding: 7px 15px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 650;
-  opacity: 0;
-  pointer-events: none;
-  transition: .18s var(--ease-spring);
-  max-width: 90vw;
-  text-align: center;
-  box-shadow: 0 6px 20px rgba(0,0,0,.6);
-}
-#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-#nightFilterOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 220;
-  pointer-events: none;
-  display: none;
-}
+#toast.show{transform:translate3d(-50%,0,0);opacity:1}
 </style>
 </head>
-<body class="anim-fade">
+<body class="anim-slide">
 
 <header>
-  <div class="logo-wrap" id="hdrLogoWrap">
-    <div class="logo">Ç</div>
-    <div class="hdr-mid">
-      <h1>Çevirmen AI <span style="font-size:10px;color:var(--muted);font-weight:600">v9.5 Pro</span></h1>
-      <div class="hdr-pills">
-        <div class="hdr-model" id="hdrModelBtn">🤖 Model seç</div>
-        <div class="lr-badge" id="lrCostBadge" title="LiteRouter Canlı Maliyet Tarayıcı">💰 --</div>
-      </div>
+  <div class="logo">Ç</div>
+  <div class="hdr-mid">
+    <h1>Çevirmen AI <span style="font-size:10px;color:var(--muted);font-weight:600">v10</span></h1>
+    <div class="hdr-pills">
+      <button id="hdrModel" class="hdr-model" title="Model Değiştir">⚡ Model seçilmedi</button>
+      <button id="lrCostBadge" class="lr-badge" title="LiteRouter Maliyetleri">💰 Tara</button>
     </div>
   </div>
   <div class="hdr-actions">
-    <button class="icon-btn" id="hdrNotifBtn" title="Yeni Bölümler">🔔<span class="notif-badge" id="notifBadge">0</span></button>
-    <button class="icon-btn" id="hdrOverlayBtn" title="Yüzen Baloncuk Çevirisi">🫧</button>
-    <button class="icon-btn" id="hdrDebugBtn" title="Hata Konsolu">🐞</button>
+    <button id="hdrOverlayBtn" class="icon-btn" title="Yüzen Ekran Çevirisi">🪟</button>
+    <button id="notifBtn" class="icon-btn" title="Yeni Bölümler & Bildirimler">🔔<span id="notifBadge" class="notif-badge">0</span></button>
   </div>
 </header>
 
-<div class="clip-banner" id="clipBanner" style="display:none;padding:7px 11px;background:var(--surface2);border-bottom:1px solid var(--border);align-items:center;gap:8px">
-  <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px" id="clipBannerTxt"></span>
-  <button class="btn small primary" id="clipBannerGo">Çevir</button>
-  <button class="btn small" id="clipBannerClose">✕</button>
+<div id="clipBanner" class="clip-banner">
+  <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="clipBannerText">Panoda yeni metin algılandı</span>
+  <button id="clipBannerGo" class="btn primary small">Çevir</button>
+  <button id="clipBannerClose" class="btn small">✕</button>
 </div>
 
 <main>
-  <!-- 1. METİN ÇEVİRİSİ -->
-  <section class="view active" id="view-text">
-    <div class="card">
-      <div class="row" style="margin-bottom:8px">
-        <select id="srcLang" class="grow"></select>
-        <button class="btn small" id="swapLang">⇄</button>
-        <select id="tgtLang" class="grow"></select>
+  <!-- ==================== 1. KÜTÜPHANE ==================== -->
+  <section id="view-library" class="view active">
+    <div id="continueReadingCard" class="continue-card" style="display:none">
+      <div id="crCover" class="continue-cover">📖</div>
+      <div class="continue-info">
+        <div class="continue-tag">Kaldığın Yerden Devam Et</div>
+        <div id="crTitle" class="continue-title">Kitap Adı</div>
+        <div id="crChapter" class="continue-ch">Bölüm 1 • Sayfa 1/12 • ~15 dk</div>
+        <div class="mini-bar"><div id="crBar" style="width:0%"></div></div>
       </div>
-      <textarea id="srcText" placeholder="Çevrilecek metni yaz, yapıştır, dikte et veya görsel OCR yap..."></textarea>
-      <div class="meta" id="srcCostHint" style="margin-top:4px;display:flex;justify-content:space-between">
-        <span>0 kelime • 0 karakter</span>
-        <span>~0 token</span>
-      </div>
-      <div class="row wrap" style="margin-top:8px">
-        <button class="btn small" id="pasteBtn">📋 Yapıştır</button>
-        <button class="btn small" id="ocrImgBtn">📷 OCR</button>
-        <input type="file" id="ocrImgInput" accept="image/*" hidden>
-        <button class="btn small" id="micBtn">🎤 Dikte</button>
-        <button class="btn small" id="clearTextBtn">🧹</button>
-        <button class="btn small" id="raceBtn">🏁 Yarış</button>
-        <button class="btn primary grow" id="transBtn"><span class="spin"></span>🌐 Çevir</button>
-      </div>
-      <div class="progress" id="transProg" style="height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:8px;display:none"><div style="height:100%;background:linear-gradient(90deg,var(--primary),var(--pink));width:0%"></div></div>
-      <div class="status" id="transStatus" style="font-size:11.5px;color:var(--accent);margin-top:4px"></div>
+      <button class="btn primary small">Oku</button>
     </div>
 
-    <div class="card">
-      <div class="card-head">
-        <h2>✨ Çeviri Sonucu</h2>
-        <div class="row">
-          <button class="btn small" id="splitCompareBtn" title="Karşılaştır">⚖️</button>
-          <button class="btn small ok" id="editFixBtn" title="AI Editör">🪄</button>
-          <button class="btn small" id="pinTransBtn" title="Sabitle">⭐</button>
-          <button class="btn small" id="altTransBtn" title="3 Alternatif">✨</button>
-          <button class="btn small" id="copyOutBtn">📋</button>
-          <button class="btn small" id="shareOutBtn">📤</button>
-        </div>
+    <div id="newChaptersBox" class="updates-box" style="display:none">
+      <div class="card-head" style="margin-bottom:6px">
+        <h2>✨ Yeni Bölümler</h2>
+        <button id="checkUpdatesQuickBtn" class="btn small">↻ Kontrol Et</button>
+        <button id="openAllUpdatesBtn" class="btn small">Tümü</button>
       </div>
-      <div class="out-box" id="outText" style="min-height:75px;white-space:pre-wrap;line-height:1.6;font-size:13.5px;user-select:text"></div>
-      <div class="split-compare" id="splitCompareBox" style="display:none;margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div class="split-pane" id="splitOrig" style="padding:8px;background:var(--surface2);border-radius:8px;font-size:12px"></div>
-        <div class="split-pane" id="splitTr" style="padding:8px;background:var(--surface2);border-radius:8px;font-size:12px"></div>
-      </div>
-      <div class="chips" id="toneChips" style="margin-top:8px">
-        <span class="chip" data-tone="resmi">👔 Resmi</span>
-        <span class="chip" data-tone="samimi">💬 Samimi</span>
-        <span class="chip" data-tone="kisalt">✂️ Kısalt</span>
-        <span class="chip" data-tone="edebi">✒️ Edebi</span>
-        <span class="chip" data-tone="sade">🌿 Sade</span>
-      </div>
-      <div id="qualityBox" style="margin-top:6px"></div>
+      <div id="newChaptersList"></div>
     </div>
 
-    <div class="card">
-      <div class="card-head">
-        <h2>🕘 Geçmiş Çeviriler</h2>
-        <button class="btn small danger" id="clearHistBtn">Temizle</button>
-      </div>
-      <input id="histSearch" placeholder="Geçmişte ara..." style="margin-bottom:8px">
-      <div class="list" id="histList"></div>
-    </div>
-  </section>
-
-  <!-- 2. PRO TARAYICI & ADGUARD + VPN -->
-  <section class="view" id="view-browser">
-    <div class="card">
-      <div class="card-head">
-        <h2>🌐 Pro Tarayıcı & Koruma</h2>
-        <div class="row">
-          <button class="btn small ok" id="vpnToggleBtn">🛡️ AdGuard DNS</button>
-          <button class="btn small primary" id="vpnProxyToggleBtn">🔒 VPN / Proxy</button>
-          <span class="pill-tag" id="adCountPill">0 reklam</span>
-        </div>
-      </div>
-      <div class="row">
-        <input class="grow" id="bUrlInput" placeholder="URL girin veya arama yapın...">
-        <button class="btn primary" id="bGoBtn">Git</button>
-      </div>
-      <div class="row wrap" style="margin-top:8px">
-        <button class="btn small pink" id="openScraperBtn">⚡ Seri İndirici</button>
-        <button class="btn small" id="openBrowserHistBtn">🕘 Geçmiş</button>
-        <button class="btn small" id="addTabBtn">＋ Sekme</button>
-        <button class="btn small" id="addBmBtn">⭐ Yer İmi</button>
-        <button class="btn small ok" id="openFmhyBtn">🧭 FMHY</button>
-      </div>
-      <div class="chips" id="tabBar" style="margin-top:8px"></div>
-      <div class="chips" id="bmBar" style="margin-top:6px"></div>
+    <div id="dlQueueBar" class="dl-queue">
+      <span class="spin" style="display:inline-block"></span>
+      <span id="dlQueueText" style="flex:1">İndiriliyor...</span>
+      <button id="dlQueuePauseBtn" class="btn small">⏸</button>
+      <button id="dlQueueCancelBtn" class="btn danger small">✕</button>
     </div>
 
-    <div class="card">
-      <div class="card-head"><h2>🧩 Okuma Otomasyonu & Site Betikleri</h2></div>
-      <label class="switch"><span>♾️ Sonsuz Bölüm Kaydırma (Sonraki bölümü otomatik ekle & çevir)</span><input type="checkbox" id="twInfinite"><span class="slider"></span></label>
-      <label class="switch"><span>🔓 Kopyalama / Sağ-Tık Kilidi Kırıcı</span><input type="checkbox" id="twUnlockCopy"><span class="slider"></span></label>
-      <label class="switch"><span>🧹 Agresif Popup & Reklam Temizleyici</span><input type="checkbox" id="twAntiPopup"><span class="slider"></span></label>
-      <label class="switch"><span>Çevrilen bölümleri otomatik Kütüphane'ye ekle</span><input type="checkbox" id="bAutoSave"><span class="slider"></span></label>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2>🕘 Tarayıcı Geçmişi</h2>
-        <button class="btn small danger" id="clearBrowserHistQuickBtn">Temizle</button>
-      </div>
-      <div class="list" id="browserHistPreview"></div>
-    </div>
-  </section>
-
-  <!-- 3. AI SOHBET -->
-  <section class="view" id="view-chat">
-    <div class="card" style="padding:9px 11px">
-      <div class="row">
-        <select id="chatSessionSel" class="grow" style="padding:5px 8px;font-size:12px"></select>
-        <button class="btn small" id="renameChatBtn">✏️</button>
-        <button class="btn small" id="exportChatBtn">⬇</button>
-        <button class="btn small primary" id="newChatBtn">＋</button>
-        <button class="btn small danger" id="delChatBtn">🗑️</button>
-      </div>
-      <div class="row" style="margin-top:6px">
-        <select id="chatBookSel" class="grow" style="padding:5px 8px;font-size:12px"><option value="">📚 Kitap bağlama (Genel)</option></select>
-        <button class="btn small" id="chatPersonaBtn">🎭 Kişilik</button>
-      </div>
-      <label class="switch" style="margin-top:6px"><span>🚫 Spoiler Koruması (Okunan bölüme kadar sınırla)</span><input type="checkbox" id="chatSpoilerGuard" checked><span class="slider"></span></label>
-    </div>
-
-    <div class="card chat-wrap" style="display:flex;flex-direction:column;height:calc(100vh - 235px);min-height:360px">
-      <div class="chat-msgs" id="chatMsgs" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px"></div>
-      <div class="chat-att-preview" id="chatAttPreview"></div>
-      <div class="row" style="margin-top:6px">
-        <button class="btn small" id="chatFileBtn">📎</button>
-        <input type="file" id="chatFileInput" accept="image/*,.txt,.md,.pdf,.epub,.json,.csv" multiple hidden>
-        <input class="grow" id="chatInput" placeholder="Mesajınızı yazın...">
-        <button class="btn danger small" id="chatStopBtn" style="display:none">⏹</button>
-        <button class="btn primary" id="chatSendBtn">Gönder</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. CANLI MANGA & YÜZEN EKRAN ÇEVİRİSİ -->
-  <section class="view" id="view-manga">
-    <div class="card">
-      <div class="card-head"><h2>🫧 Yüzen Ekran Baloncuğu (Overlay)</h2></div>
-      <p class="meta" style="margin-bottom:8px">Oyun, manga veya uygulamaların üzerinde bağımsız, sürüklenebilir baloncuklar açar. Ekran değişmediğinde 0 API harcar ve ekrana dokununca baloncuklar kaybolmaz.</p>
-      <div class="row">
-        <button class="btn primary grow" id="startOverlayBtn">🫧 Yüzen Çeviriyi Başlat</button>
-        <button class="btn danger" id="stopOverlayBtn">⏹ Durdur</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h2>💬 Manga Baloncuk & Maskeleme Ayarları</h2></div>
-      <p class="meta" style="margin-bottom:6px">Çevrilmiş baloncuklar arkadaki metni kusursuz kapatır. Yeniden çevir ve kapat butonları içerir.</p>
-      <label>Okuma Yönü</label>
-      <select id="mDir"><option value="webtoon">Webtoon / Manhwa (Dikey)</option><option value="rtl">Manga (Sağdan Sola)</option><option value="ltr">Çizgi Roman (Soldan Sağa)</option></select>
-      <label class="switch"><span>📖 Yatay Çift Sayfa Manga Modu</span><input type="checkbox" id="mDualPage"><span class="slider"></span></label>
-      <label>Baloncuk Fontu</label>
-      <select id="mFont">
-        <option value="system-ui, -apple-system, sans-serif">Modern Temiz (En Okunaklı)</option>
-        <option value="'Comic Sans MS', Chalkboard SE, sans-serif">Çizgi Roman (Comic)</option>
-        <option value="Georgia, serif">Klasik Serif</option>
+    <div class="row" style="margin-bottom:8px">
+      <input id="libSearch" class="grow" placeholder="Kütüphanede ara (başlık, yazar, etiket)...">
+      <select id="libSort" style="width:auto;min-width:108px">
+        <option value="recent">Son Okunan</option>
+        <option value="updated">Yeni Eklenen</option>
+        <option value="title">A-Z Başlık</option>
+        <option value="progress">İlerleme</option>
       </select>
-      <div class="row" style="margin-top:6px">
-        <div class="grow"><label>Font Ölçeği: <span id="mScaleVal">1.0</span>x</label><input type="range" id="mScale" min="0.85" max="1.45" step="0.05" value="1.0"></div>
-        <div class="grow"><label>Opaklık: <span id="mAlphaVal">100</span>%</label><input type="range" id="mAlpha" min="0.80" max="1.0" step="0.02" value="1.0"></div>
+      <button id="importBookBtn" class="btn primary">＋ Ekle</button>
+      <input id="bookFileInput" type="file" multiple accept=".epub,.pdf,.txt,.cbz,.docx,.fb2,.html,.htm" style="display:none">
+    </div>
+
+    <div id="libStatusPills" class="pills-scroll">
+      <button class="pill-chip active" data-libfilter="all">Tümü</button>
+      <button class="pill-chip" data-libfilter="reading">Okunuyor</button>
+      <button class="pill-chip" data-libfilter="plan">Planlanan</button>
+      <button class="pill-chip" data-libfilter="done">Tamamlandı</button>
+      <button class="pill-chip" data-libfilter="trash">🗑️ Çöp Kutusu</button>
+    </div>
+
+    <div id="libGrid" class="lib-grid"></div>
+  </section>
+
+  <!-- ==================== 2. KEŞFET & EXTENSION REPOS ==================== -->
+  <section id="view-discover" class="view">
+    <div class="seg-tabs">
+      <button class="seg-tab active" data-disc="search">🔍 Roman Ara</button>
+      <button class="seg-tab" data-disc="repos">🧩 Eklentiler & Repo</button>
+      <button class="seg-tab" data-disc="updates">🔔 Güncellemeler</button>
+    </div>
+
+    <div id="disc-search">
+      <div class="card">
+        <div class="row">
+          <select id="extSearchSource" style="width:auto;min-width:120px"></select>
+          <input id="extSearchInput" class="grow" placeholder="Web novel adı ara...">
+          <button id="extSearchBtn" class="btn primary">Ara</button>
+        </div>
+        <div id="extSearchStatus" class="status"></div>
       </div>
-      <label>Çerçeve Vurgu Rengi</label>
-      <input type="color" id="mBorder" value="#8b5cf6" style="height:34px;padding:2px">
-      <button class="btn pink grow" id="openMangaBrowserBtn" style="margin-top:10px">💬 Manga Tarayıcısını Başlat</button>
+      <div id="extSearchResults" class="lib-grid"></div>
+    </div>
+
+    <div id="disc-repos" style="display:none">
+      <div class="card">
+        <div class="card-head">
+          <h2>🧩 Novel Extension Deposu (Kelivo / LNReader)</h2>
+          <button id="extRefreshAllBtn" class="btn small">↻ Yenile</button>
+        </div>
+        <div class="row">
+          <input id="repoUrlInput" class="grow" placeholder="Repo JSON URL yapıştır (https://...)">
+          <button id="addRepoBtn" class="btn primary">Repo Ekle</button>
+        </div>
+        <div id="repoList" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Kurulu & Mevcut Kaynaklar</h2></div>
+        <div id="extList"></div>
+      </div>
+    </div>
+
+    <div id="disc-updates" style="display:none">
+      <div class="card">
+        <div class="card-head">
+          <h2>🔔 Takip Edilen Seriler & Yeni Bölümler</h2>
+          <button id="checkWatchlistBtn" class="btn primary small">↻ Şimdi Tara</button>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <input id="watchTitleInput" class="grow" placeholder="Seri adı">
+          <input id="watchUrlInput" class="grow" placeholder="Bölüm listesi URL'si">
+          <button id="addWatchBtn" class="btn ok small">＋ Takip Et</button>
+        </div>
+        <div id="watchlistStatus" class="status"></div>
+        <div id="watchlistContainer" style="margin-top:8px"></div>
+      </div>
     </div>
   </section>
 
-  <!-- 5. AKILLI KÜTÜPHANE & KELIVO / LNREADER BÖLÜM VİTRİNİ -->
-  <section class="view" id="view-library">
-    <!-- LNReader / Kelivo Tarzı Yeni Bölümler Bildirim Kutusu -->
-    <div class="feed-box" id="newChapsFeedBox">
-      <div class="row" style="justify-content:space-between">
-        <span style="font-size:12.5px;font-weight:750;color:var(--accent);display:flex;align-items:center;gap:5px">🔔 Takip Edilen Yeni Bölümler</span>
-        <button class="btn small" id="refreshFeedBtn">🔄 Yenile</button>
+  <!-- ==================== 3. ÇEVİRİ & AI SOHBET ==================== -->
+  <section id="view-text" class="view">
+    <div class="seg-tabs">
+      <button class="seg-tab active" data-aitab="translate">🌐 Metin Çeviri</button>
+      <button class="seg-tab" data-aitab="chat">💬 AI Sohbet</button>
+      <button class="seg-tab" data-aitab="ocr">📷 Görsel / OCR</button>
+    </div>
+
+    <!-- Alt Sekme: Metin Çeviri -->
+    <div id="aitab-translate">
+      <div class="card">
+        <div class="lang-bar">
+          <select id="srcLang"></select>
+          <button id="swapLangBtn" class="btn swap" title="Dilleri Değiştir">⇄</button>
+          <select id="tgtLang"></select>
+        </div>
+        <div class="row" style="margin-bottom:7px">
+          <select id="promptSelect" class="grow"></select>
+          <button id="voiceDictBtn" class="btn small" title="Sesli Dikte">🎙️</button>
+          <button id="pasteSrcBtn" class="btn small">📋 Yapıştır</button>
+          <button id="clearSrcBtn" class="btn small">✕</button>
+        </div>
+        <textarea id="srcText" placeholder="Çevrilecek metni buraya yaz veya yapıştır..."></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="transBtn" class="btn primary grow"><span class="spin"></span>🌐 Çevir</button>
+          <button id="compareToggleBtn" class="btn small">◫ Karşılaştır</button>
+          <button id="saveTextToLibBtn" class="btn ok small">📚 Kitaplığa Kaydet</button>
+        </div>
+        <div id="transProg" class="progress"><div></div></div>
+        <div id="transStatus" class="status"></div>
       </div>
-      <div class="feed-list" id="newChapsFeedList">
-        <div class="meta" style="padding:6px;text-align:center">Henüz yeni bölüm bildirimi yok.</div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Çeviri Sonucu</h2>
+          <button id="speakOutBtn" class="btn small">🔊 Dinle</button>
+          <button id="copyOutBtn" class="btn small">📋 Kopyala</button>
+          <button id="shareOutBtn" class="btn small">↗ Paylaş</button>
+        </div>
+        <div id="outBox" class="out-box"></div>
+        <div id="splitCompareBox" class="split-compare" style="display:none;margin-top:8px">
+          <div id="splitOrig" class="split-pane"></div>
+          <div id="splitTr" class="split-pane"></div>
+        </div>
       </div>
     </div>
 
-    <div class="card" style="padding:9px 12px">
-      <div class="row" style="justify-content:space-between">
-        <span class="meta">🎯 Günlük Hedef: <b id="dailyGoalTxt" style="color:var(--accent)">0 / 30 dk</b></span>
-        <button class="btn small" id="editGoalBtn">Hedef</button>
+    <!-- Alt Sekme: AI Sohbet -->
+    <div id="aitab-chat" style="display:none">
+      <div class="card">
+        <div class="card-head">
+          <h2>💬 AI Sohbet</h2>
+          <select id="chatSessionSelect" style="width:auto;max-width:150px"></select>
+          <button id="newChatBtn" class="btn small primary">＋ Yeni</button>
+          <button id="delChatBtn" class="btn small danger">🗑️</button>
+        </div>
+        <div id="chatBox" class="chat-box"></div>
+        <div id="chatAttachPrev" style="display:none;margin-bottom:6px"></div>
+        <div class="row">
+          <button id="chatImgBtn" class="btn small" title="Görsel Ekle">🖼️</button>
+          <input id="chatImgInput" type="file" accept="image/*" style="display:none">
+          <input id="chatInput" class="grow" placeholder="Bir şey sor veya çeviri tartış...">
+          <button id="chatSendBtn" class="btn primary">Gönder</button>
+        </div>
       </div>
-      <div class="progress" style="height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:6px"><div id="dailyGoalBar" style="height:100%;background:linear-gradient(90deg,var(--primary),var(--pink));width:0%"></div></div>
+    </div>
+
+    <!-- Alt Sekme: Görsel / OCR -->
+    <div id="aitab-ocr" style="display:none">
+      <div class="card">
+        <div class="card-head"><h2>📷 Görsel & Manga Sayfası Çeviri</h2></div>
+        <div class="row">
+          <button id="ocrPickBtn" class="btn primary grow">🖼️ Görsel Seç</button>
+          <input id="ocrFileInput" type="file" accept="image/*" style="display:none">
+          <button id="ocrMangaModeBtn" class="btn pink">💬 Baloncuklu Çevir</button>
+        </div>
+        <div id="ocrPreviewWrap" style="margin-top:10px;position:relative;display:none">
+          <img id="ocrPreviewImg" style="width:100%;border-radius:11px;display:block">
+          <div id="ocrBubbleLayer" style="position:absolute;inset:0;pointer-events:none"></div>
+        </div>
+        <div id="ocrStatus" class="status"></div>
+        <div id="ocrOutBox" class="out-box" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. TARAYICI & VPN/PROXY ==================== -->
+  <section id="view-browser" class="view">
+    <div class="card">
+      <div class="card-head">
+        <h2>🌐 Gelişmiş Tarayıcı</h2>
+        <button id="vpnToggleBtn" class="btn ok small">🛡️ AdGuard VPN</button>
+      </div>
+      <div class="row">
+        <input id="browserUrlInput" class="grow" placeholder="Web novel, manga sitesi veya arama yaz...">
+        <button id="openBrowserBtn" class="btn primary">Aç</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="openScraperBtn" class="btn small">⚡ Seri Bölüm İndirici</button>
+        <button id="startOverlayBtn" class="btn pink small">🪟 Yüzen Ekran Çevirisi</button>
+      </div>
     </div>
 
     <div class="card">
-      <div class="card-head">
-        <h2>📚 Kütüphane</h2>
-        <div class="row">
-          <button class="btn small ok" id="openExtModalBtn">🧩 Eklentiler</button>
-          <button class="btn small primary" id="importBookBtn">＋ İçe Aktar</button>
-        </div>
-        <input type="file" id="bookFileInput" accept=".epub,.pdf,.docx,.fb2,.mobi,.cbz,.txt,.html,.htm" multiple hidden>
-      </div>
+      <div class="card-head"><h2>🛡️ DNS Tüneli & Proxy (AdGuard + VPN)</h2></div>
+      <label>DNS Kalkanı Profili (AdGuard VPN ile çalışır)</label>
+      <select id="vpnDnsSelect">
+        <option value="adguard">🛡️ AdGuard DNS (Reklam Engelleyici)</option>
+        <option value="cloudflare">⚡ Cloudflare 1.1.1.1 (Hızlı & Sansür Aşma)</option>
+        <option value="quad9">🔒 Quad9 9.9.9.9 (Güvenlik)</option>
+        <option value="adguard_family">👨‍👩‍👧 AdGuard Aile Kalkanı</option>
+      </select>
+      <label>Özel Tarayıcı Proxy (HTTP / SOCKS5 / Orbot Tor)</label>
       <div class="row">
-        <input class="grow" id="libSearch" placeholder="Kitap veya yazar ara...">
-        <select id="libSort" style="width:115px;padding:6px 8px;font-size:12px">
-          <option value="recent">Son Okunan</option>
-          <option value="title">Ada Göre</option>
-          <option value="progress">İlerleme</option>
-          <option value="format">Format</option>
+        <select id="proxyType" style="width:92px">
+          <option value="HTTP">HTTP</option>
+          <option value="SOCKS">SOCKS5</option>
         </select>
+        <input id="proxyHost" class="grow" placeholder="Host / IP (örn. 127.0.0.1)">
+        <input id="proxyPort" style="width:80px" type="number" placeholder="Port">
       </div>
-      <div class="row wrap" style="margin-top:7px">
-        <button class="btn small ok" id="createCbzBtn">🖼️→📦 CBZ</button>
-        <input type="file" id="cbzImgsInput" accept="image/*" multiple hidden>
-        <button class="btn small" id="mergeSeriesBtn">🧩 Birleştir</button>
-        <button class="btn small" id="opdsBtn">📡 OPDS</button>
-        <button class="btn small danger" id="trashBtn">🗑️ Çöp</button>
+      <div class="row" style="margin-top:8px">
+        <button id="saveProxyBtn" class="btn primary small">Proxy Uygula</button>
+        <button id="clearProxyBtn" class="btn small">Proxy Kapat</button>
       </div>
-      <div class="chips" id="libStatusBar" style="margin-top:8px">
-        <span class="chip active" data-st="all">📚 Tümü</span>
-        <span class="chip" data-st="reading">📖 Okunuyor</span>
-        <span class="chip" data-st="plan">⏳ Okunacak</span>
-        <span class="chip" data-st="done">✅ Tamamlandı</span>
-        <span class="chip" data-st="hold">⏸️ Beklemede</span>
-      </div>
-      <div class="chips" id="libTagBar" style="margin-top:5px"></div>
     </div>
 
-    <div class="book-grid" id="bookGrid"></div>
+    <div class="card">
+      <div class="card-head"><h2>⭐ Hızlı Siteler & Geçmiş</h2></div>
+      <div id="browserBookmarks" class="row" style="margin-bottom:8px"></div>
+      <div id="browserHistoryList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>⚙️ Tarayıcı & Manga Baloncuk Ayarları</h2></div>
+      <label class="switch"><span>♾️ Sonsuz Bölüm Kaydırma</span><input id="twInfinite" type="checkbox"></label>
+      <label class="switch"><span>🔓 Sağ Tık & Kopyalama Kilidini Aç</span><input id="twUnlockCopy" type="checkbox" checked></label>
+      <label class="switch"><span>🚫 Paywall & Cookie Banner Gizle</span><input id="twAntiPopup" type="checkbox" checked></label>
+      <div class="grid2" style="margin-top:8px">
+        <div>
+          <label>Manga Font Boyutu</label>
+          <input id="mangaFontScale" type="range" min="0.8" max="1.4" step="0.05" value="1.0">
+        </div>
+        <div>
+          <label>Baloncuk Opaklık</label>
+          <input id="mangaBgAlpha" type="range" min="0.65" max="1.0" step="0.05" value="0.98">
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- 6. STÜDYO (SÖZLÜK, FLASHCARDS, PROMPTLAR, AMBİYANS) -->
-  <section class="view" id="view-studio">
-    <div class="card">
-      <div class="card-head">
-        <h2>🃏 Kelime Kartları (Flashcards)</h2>
-        <span class="pill-tag ok" id="fcDueBadge">0 bekliyor</span>
-        <button class="btn small primary" id="openFcStudyBtn">▶ Çalış</button>
-        <button class="btn small" id="addFcManualBtn">＋ Ekle</button>
-      </div>
-      <p class="meta">Okuduğun kelimeleri SM-2 aralıklı tekrar sistemiyle kalıcı olarak ezberle.</p>
+  <!-- ==================== 5. AYARLAR & ARAÇLAR MERKEZİ ==================== -->
+  <section id="view-settings" class="view">
+    <div class="tools-grid">
+      <button id="toolCostsBtn" class="tool-tile"><div class="tool-ico">💰</div><div><strong>Maliyet Tarayıcı</strong><span>LiteRouter fiyatları</span></div></button>
+      <button id="toolGlossaryBtn" class="tool-tile"><div class="tool-ico">🛡️</div><div><strong>Terim Kalkanı</strong><span>Sözlük & özel isimler</span></div></button>
+      <button id="toolFlashcardsBtn" class="tool-tile"><div class="tool-ico">🃏</div><div><strong>Kelime Kartları</strong><span>Flashcards çalış</span></div></button>
+      <button id="toolAmbienceBtn" class="tool-tile"><div class="tool-ico">🌧️</div><div><strong>Ambiyans Sesleri</strong><span>Yağmur, şömine, kafe</span></div></button>
+      <button id="toolStorageBtn" class="tool-tile"><div class="tool-ico">💾</div><div><strong>Depolama & Yedek</strong><span>Önbellek & Gist</span></div></button>
+      <button id="toolDebugBtn" class="tool-tile"><div class="tool-ico">🛠️</div><div><strong>Sistem & Günlük</strong><span>Hata kayıtları & bütçe</span></div></button>
     </div>
 
     <div class="card">
-      <div class="card-head">
-        <h2>📖 Seri Sözlüğü (Terim Kalkanı)</h2>
-        <button class="btn small ok" id="glossAiBtn">✨ AI Çıkar</button>
-        <button class="btn small" id="glossExportBtn">⬇</button>
-        <button class="btn small" id="glossImportBtn">⬆</button>
-        <input type="file" id="glossFileInput" accept=".json,.csv" hidden>
+      <div class="card-head"><h2>🔑 API & Model Yapılandırması</h2></div>
+      <label>API Base URL (LiteRouter / OpenAI Uyumlu)</label>
+      <input id="cfgBaseUrl" placeholder="https://api.literouter.com/v1">
+      <label>API Anahtarı</label>
+      <input id="cfgApiKey" type="password" placeholder="sk-...">
+      <div class="row" style="margin-top:8px">
+        <button id="fetchModelsBtn" class="btn primary small">🔄 Modelleri Çek</button>
+        <button id="testApiBtn" class="btn small">⚡ Bağlantıyı Test Et</button>
       </div>
-      <div class="row" style="margin-bottom:6px">
-        <select id="glossBookSel" class="grow"></select>
-        <label class="switch" style="margin:0"><input type="checkbox" id="glossEnabled"><span class="slider"></span></label>
+      <label>Ana Çeviri & Sohbet Modeli</label>
+      <input id="cfgModel" list="modelDataList" placeholder="Model adı...">
+      <datalist id="modelDataList"></datalist>
+      <div class="grid2">
+        <div>
+          <label>Hızlı / Ekonomik Model</label>
+          <input id="cfgFastModel" list="modelDataList" placeholder="Otomatik ön-çeviri için">
+        </div>
+        <div>
+          <label>Görsel / Manga (Vision) Modeli</label>
+          <input id="cfgVisionModel" list="modelDataList" placeholder="Boşsa ana model">
+        </div>
       </div>
-      <div class="row">
-        <input class="grow" id="gSrc" placeholder="Orijinal terim">
-        <input class="grow" id="gTgt" placeholder="Türkçe karşılık">
-        <button class="btn primary" id="gAddBtn">Ekle</button>
+      <div class="grid2">
+        <div>
+          <label>Sıcaklık (Temperature)</label>
+          <input id="cfgTemp" type="number" step="0.05" min="0" max="1.5" value="0.3">
+        </div>
+        <div>
+          <label>Paralel Parça Sayısı</label>
+          <select id="cfgConcurrency">
+            <option value="1">1 (Sıralı)</option>
+            <option value="2" selected>2 (Dengeli)</option>
+            <option value="3">3 (Hızlı)</option>
+          </select>
+        </div>
       </div>
-      <div class="list" id="glossList" style="margin-top:8px"></div>
     </div>
 
     <div class="card">
-      <div class="card-head">
-        <h2>🎭 Çeviri Şablonu & Onorifikler</h2>
-        <button class="btn small primary" id="addPromptBtn">＋ Yeni</button>
-      </div>
-      <label>🌸 Onorifik (Kültürel Ek) Yaklaşımı</label>
-      <select id="setHonorificMode">
-        <option value="keep">Orijinal Bırak (-san, Senpai, Hyung, Shixiong)</option>
-        <option value="localize">Türkçeleştir (Üstat, Ağabey, Bey/Hanım)</option>
-        <option value="footnote">Orijinal + Dipnot [ÇN]</option>
+      <div class="card-head"><h2>🎙️ Sesli Okuma (TTS) Motoru Ayarları</h2></div>
+      <label>Varsayılan TTS Motoru</label>
+      <select id="cfgTtsEngine">
+        <option value="google_tr">🇹🇷 Türkçe Online Akış (Ücretsiz & Doğal)</option>
+        <option value="tiktok">🎵 TikTok Online TTS (Çok Dilli)</option>
+        <option value="custom">🔧 Özel CapCut / TikTok Sunucu (GitHub API)</option>
+        <option value="openai">✨ OpenAI / LiteRouter Neural TTS</option>
+        <option value="system">📱 Android Cihaz TTS (Çevrimdışı)</option>
       </select>
-      <label>Aktif Şablon</label>
-      <select id="promptSel"></select>
-      <textarea id="promptEdit" style="margin-top:6px;min-height:75px"></textarea>
-      <div class="row" style="margin-top:6px">
-        <button class="btn small ok" id="savePromptBtn">💾 Kaydet</button>
-        <button class="btn small danger" id="delPromptBtn">Sil</button>
+      <label>Özel CapCut / TikTok TTS Sunucu URL (İsteğe bağlı)</label>
+      <input id="cfgCustomTtsUrl" placeholder="http://127.0.0.1:8000/api/tts veya özel worker URL">
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>🎨 Tema & 120Hz Animasyon</h2></div>
+      <div class="grid2">
+        <div>
+          <label>Renk Teması</label>
+          <select id="cfgTheme">
+            <option value="">Mor-Siyah (Klasik)</option>
+            <option value="th-amoled">AMOLED Saf Siyah</option>
+            <option value="th-pink">Pembe-Mor Neon</option>
+            <option value="th-blue">Gece Mavisi</option>
+            <option value="th-emerald">Zümrüt Yeşili</option>
+          </select>
+        </div>
+        <div>
+          <label>Geçiş Animasyonu</label>
+          <select id="cfgAnim">
+            <option value="anim-slide">Akıcı Kaydırma (120Hz)</option>
+            <option value="anim-fade">Yumuşak Solma</option>
+            <option value="anim-zoom">Hafif Yakınlaşma</option>
+            <option value="anim-none">Kapalı (Anında)</option>
+          </select>
+        </div>
       </div>
+      <label class="switch"><span>💡 Okurken Ekranı Açık Tut</span><input id="cfgKeepAwake" type="checkbox" checked></label>
+      <label class="switch"><span>📋 Pano İzleme Şeridi</span><input id="cfgClipWatch" type="checkbox" checked></label>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <h2>🎧 Ambiyans Mikseri</h2>
-        <button class="btn small danger" id="stopAmbBtn">⏹ Durdur</button>
+        <h2>📝 Özel Çeviri Promptları</h2>
+        <button id="addPromptBtn" class="btn small primary">＋ Yeni Prompt</button>
       </div>
-      <div class="list" id="ambMixer">
-        <div class="mix-row" style="display:flex;align-items:center;gap:8px;padding:6px 0"><span>🌧️ Yağmur</span><input type="range" data-amb="rain" min="0" max="1" step="0.05" value="0"></div>
-        <div class="mix-row" style="display:flex;align-items:center;gap:8px;padding:6px 0"><span>🔥 Şömine</span><input type="range" data-amb="fire" min="0" max="1" step="0.05" value="0"></div>
-        <div class="mix-row" style="display:flex;align-items:center;gap:8px;padding:6px 0"><span>💨 Rüzgar</span><input type="range" data-amb="wind" min="0" max="1" step="0.05" value="0"></div>
-        <div class="mix-row" style="display:flex;align-items:center;gap:8px;padding:6px 0"><span>☕ Kafe</span><input type="range" data-amb="cafe" min="0" max="1" step="0.05" value="0"></div>
+      <div id="customPromptsList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>☁️ Yedekleme & GitHub Gist Senkron</h2></div>
+      <div class="row">
+        <input id="cfgGistToken" type="password" class="grow" placeholder="GitHub Token (gist izni)">
+        <input id="cfgGistId" style="width:120px" placeholder="Gist ID">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="gistPushBtn" class="btn primary small">⬆️ Buluta Yükle</button>
+        <button id="gistPullBtn" class="btn small">⬇️ Buluttan Al</button>
+        <button id="exportJsonBtn" class="btn small">💾 JSON İndir</button>
+        <button id="importJsonBtn" class="btn small">📂 JSON Yükle</button>
+        <input id="importJsonInput" type="file" accept=".json" style="display:none">
       </div>
     </div>
   </section>
 
-  <!-- 7. LITEROUTER CANLI MALİYET -->
-  <section class="view" id="view-costs">
+  <!-- ==================== 6. LITEROUTER MALİYET TARAYICI ==================== -->
+  <section id="view-costs" class="view">
     <div class="card">
       <div class="card-head">
-        <h2>💰 LiteRouter Canlı Çarpanlar</h2>
-        <button class="btn small primary" id="lrScanBtn">🔄 Canlı Tara</button>
+        <h2>💰 LiteRouter Canlı Maliyet Tarayıcı</h2>
+        <button id="lrBackBtn" class="btn small">← Geri</button>
+        <button id="lrScanBtn" class="btn primary small">🔄 Canlı Tara</button>
       </div>
       <div class="row">
-        <input class="grow" id="lrSearch" placeholder="Model ara (gemini, claude, deepseek)...">
-        <select id="lrSort" style="width:115px">
+        <input id="lrSearch" class="grow" placeholder="Model ara (gemini, deepseek, claude)...">
+        <select id="lrSort" style="width:auto">
           <option value="cheap">En Ucuz</option>
           <option value="exp">En Pahalı</option>
-          <option value="name">Ada Göre</option>
+          <option value="az">A-Z</option>
         </select>
       </div>
-      <div class="status" id="lrStatus" style="font-size:11.5px;color:var(--accent);margin-top:4px"></div>
+      <div id="lrStatus" class="status"></div>
     </div>
-    <div class="list" id="lrCostList"></div>
-  </section>
-
-  <!-- 8. AYARLAR -->
-  <section class="view" id="view-settings">
-    <div class="card">
-      <div class="card-head">
-        <h2>🔌 API Profilleri & Bağlantı</h2>
-        <button class="btn small primary" id="saveProfileBtn">＋ Kaydet</button>
-      </div>
-      <div class="row" style="margin-bottom:6px">
-        <select id="apiProfileSel" class="grow"></select>
-        <button class="btn small danger" id="delProfileBtn">Sil</button>
-      </div>
-      <label>Base URL</label>
-      <input id="setBaseUrl" placeholder="https://api.literouter.com/v1">
-      <label>API Anahtarı</label>
-      <input id="setApiKey" type="password" placeholder="sk-...">
-      <div class="row" style="margin-top:8px">
-        <button class="btn primary grow" id="fetchModelsBtn">🔄 Modelleri Çek</button>
-        <button class="btn ok" id="openModelModalBtn">🤖 Seç</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h2>🎯 Görev Bazlı Modeller</h2></div>
-      <label>🛡️ Otomatik Yedek Model (Fallback)</label>
-      <input id="setFallbackModel" list="cachedModelDatalist" placeholder="gemini-2.5-flash">
-      <label class="switch"><span>Tüm görevlerde tek model kullan</span><input type="checkbox" id="setSingleModel"><span class="slider"></span></label>
-      <div id="taskModelBox" style="margin-top:6px">
-        <label>📖 Metin & Roman Modeli</label>
-        <input id="setModelText" list="cachedModelDatalist">
-        <label>🖼️ Manga & Vision Modeli</label>
-        <input id="setModelVision" list="cachedModelDatalist">
-        <label>💬 Sohbet & Wiki Modeli</label>
-        <input id="setModelChat" list="cachedModelDatalist">
-        <datalist id="cachedModelDatalist"></datalist>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h2>⚙️ Motor & Performans</h2></div>
-      <label>Sıcaklık: <span id="tempVal">0.3</span></label>
-      <input type="range" id="setTemp" min="0" max="1" step="0.05" value="0.3">
-      <label>Parça Boyutu (Karakter)</label>
-      <input id="setChunk" type="number" min="1500" max="20000" step="500">
-      <label class="switch"><span>🧠 Kayan Bağlam Hafızası</span><input type="checkbox" id="setSlidingCtx"><span class="slider"></span></label>
-      <label class="switch"><span>⚡ TM Çeviri Önbelleği</span><input type="checkbox" id="setTmCache"><span class="slider"></span></label>
-      <label class="switch"><span>Canlı Akış (Streaming)</span><input type="checkbox" id="setStream"><span class="slider"></span></label>
-      <label class="switch"><span>Ekranı Açık Tut</span><input type="checkbox" id="setKeepScreen"><span class="slider"></span></label>
-      <label class="switch"><span>Okuyucuda Gerçek Tam Ekran (İmmersive)</span><input type="checkbox" id="setImmersive"><span class="slider"></span></label>
-      <label class="switch"><span>Pano İzleyici</span><input type="checkbox" id="setClipWatch"><span class="slider"></span></label>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h2>🎨 Tema & 120Hz Görünüm</h2></div>
-      <div class="row">
-        <div class="grow">
-          <label>Tema</label>
-          <select id="setTheme">
-            <option value="default">Mor-Siyah (Klasik)</option>
-            <option value="amoled">AMOLED Gerçek Siyah</option>
-            <option value="pink">Neon Pembe</option>
-            <option value="blue">Gece Mavisi</option>
-            <option value="emerald">Zümrüt</option>
-          </select>
-        </div>
-        <div class="grow">
-          <label>Animasyon</label>
-          <select id="setAnim">
-            <option value="fade">120Hz Pürüzsüz (Fade)</option>
-            <option value="slide">Kaydırma (Slide)</option>
-            <option value="none">Yok (Anında)</option>
-          </select>
-        </div>
-      </div>
-      <label style="margin-top:8px">Alt Menü Sekmeleri</label>
-      <div class="chips" id="navCustChips"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h2>💾 Yedekleme & Gist Bulut</h2></div>
-      <div class="row wrap">
-        <button class="btn small ok" id="backupLiteBtn">⬇ Ayar Yedeği</button>
-        <button class="btn small primary" id="backupFullBtn">⬇ Tam Yedek</button>
-        <button class="btn small" id="restoreBtn">⬆ Geri Yükle</button>
-        <input type="file" id="restoreInput" accept=".json" hidden>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <input class="grow" id="setGistToken" type="password" placeholder="GitHub Token...">
-        <button class="btn small primary" id="gistPushBtn">☁️ Yükle</button>
-        <button class="btn small ok" id="gistPullBtn">⬇️ Çek</button>
-      </div>
-      <div class="status" id="gistStatus" style="font-size:11.5px;color:var(--accent);margin-top:4px"></div>
-    </div>
+    <div id="lrCostList"></div>
   </section>
 </main>
 
-<nav class="bnav" id="bottomNav"></nav>
+<!-- ==================== ALT MENÜ (5 SADE SEKME) ==================== -->
+<nav class="bnav">
+  <button class="active" data-view="library"><span class="ni">📚</span><span>Kütüphane</span></button>
+  <button data-view="discover"><span class="ni">🧭</span><span>Keşfet</span></button>
+  <button data-view="text"><span class="ni">✨</span><span>Çeviri & AI</span></button>
+  <button data-view="browser"><span class="ni">🌐</span><span>Tarayıcı</span></button>
+  <button data-view="settings"><span class="ni">⚙️</span><span>Ayarlar</span></button>
+</nav>
 
-<!-- ==========================================================================
-     TAM EKRAN OKUYUCU (ZEN KELIVO / LNREADER MODU)
-     ========================================================================== -->
-<div id="reader">
-  <!-- Üst Bar (Zen Modunda Gizlenebilir) -->
+<!-- ==================== KELIVO TARZI SÜRÜKLEYİCİ KİTAP OKUYUCU ==================== -->
+<div id="reader" class="bars-hidden">
   <div class="r-top">
-    <button class="btn small" id="rCloseBtn">←</button>
-    <div style="flex:1;min-width:0">
-      <div id="rBookTitle" style="font-size:12px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-      <div id="rChapMeta" style="font-size:10px;color:var(--muted)"></div>
+    <button id="rCloseBtn" class="icon-btn" title="Kapat">←</button>
+    <div class="r-title-wrap">
+      <div id="rBookTitle" class="r-book-title">Kitap Adı</div>
+      <div id="rChTitle" class="r-ch-title">Bölüm 1</div>
     </div>
-    <!-- Çeviriyi Kaldır & Yeniden Çevir Butonları -->
-    <button class="btn small danger" id="rClearTransBtn" title="Çeviriyi Kaldır (Orijinale Dön)" style="display:none">🗑️ İptal</button>
-    <button class="btn small warn" id="rRetransBtn" title="Yeniden Çevir (Re-translate)" style="display:none">🔄 Yeniden</button>
-    <button class="btn small primary" id="rTransBtn">🌐 Çevir</button>
-    <button class="btn small" id="rViewModeBtn" title="Görünüm Modu">🌐</button>
-    <button class="btn small" id="rSearchBtn">🔍</button>
-    <button class="btn small" id="rSetBtn">⚙️</button>
+    <button id="rQuickTransBtn" class="btn primary small">🌐 Çevir</button>
+    <button id="rBookmarkBtn" class="icon-btn" title="Yer İmi Ekle">🔖</button>
   </div>
 
-  <div id="rSearchBar" style="display:none;padding:5px 8px;background:var(--surface2);border-bottom:1px solid var(--border);gap:5px;align-items:center">
-    <input class="grow" id="rSearchInput" placeholder="Bölümde ara..." style="padding:4px 8px;font-size:12px">
-    <button class="btn small primary" id="rSearchGo">Ara</button>
-    <button class="btn small pink" id="rSearchBookBtn">Kitapta</button>
-    <button class="btn small" id="rSearchClose">✕</button>
+  <div id="rSearchBar">
+    <input id="rSearchInput" class="grow" placeholder="Bölüm içinde ara...">
+    <button id="rSearchGo" class="btn primary small">Ara</button>
+    <button id="rSearchClose" class="btn small">✕</button>
   </div>
 
-  <div class="r-prog-line"><div id="rProgFill"></div></div>
-  <div id="rRuler" style="display:none;position:fixed;left:0;right:0;top:48%;height:40px;border-top:1px solid #8b5cf688;border-bottom:1px solid #8b5cf688;background:#8b5cf611;pointer-events:none;z-index:105"></div>
-  <div id="rBrightHud" style="position:fixed;left:14px;top:50%;transform:translateY(-50%);background:#0e0918e6;border:1px solid var(--primary);color:#fff;padding:6px 10px;border-radius:10px;font-size:11.5px;font-weight:700;display:none;z-index:130;pointer-events:none">☀️ %50</div>
-
-  <!-- Okuma Alanı -->
-  <div class="r-scroll" id="rScroll">
-    <!-- Sayfa Sayfa (Paged) Modu Dokunmatik Alanları -->
-    <div class="paged-touch-layer" id="pagedTouchLayer">
-      <div class="paged-touch-left" id="pagedTouchLeft" title="Önceki Sayfa"></div>
-      <div class="paged-touch-center" id="pagedTouchCenter" title="Menüyü Göster/Gizle"></div>
-      <div class="paged-touch-right" id="pagedTouchRight" title="Sonraki Sayfa"></div>
-    </div>
-    <div class="r-body" id="rBody"></div>
+  <div id="rScroll" class="r-scroll">
+    <div id="rBody" class="r-body"></div>
   </div>
 
-  <!-- Metin Seçim Barı -->
-  <div class="sel-bar" id="selBar">
-    <button class="btn small primary" id="selTransBtn">🌐 Çevir</button>
-    <button class="btn small ok" id="selDictBtn">📘 Analiz</button>
-    <button class="btn small" id="selWhoBtn">🧬 Bu Kim?</button>
-    <button class="btn small pink" id="selHlBtn">🖍️ Vurgula</button>
-    <button class="btn small" id="selQuoteBtn">🖼️ Kart</button>
-    <button class="btn small" id="selGlossBtn">📖 Sözlük</button>
-    <button class="btn small" id="selCopyBtn">📋</button>
+  <div id="rMiniStatus" class="r-mini-status">
+    <span id="rStatusLeft">Bölüm 1</span>
+    <span id="rStatusCenter">Sayfa 1 / 1</span>
+    <span id="rStatusRight">0%</span>
   </div>
 
-  <!-- Alt Bar (Zen Modunda Gizlenebilir) -->
   <div class="r-bot">
-    <div class="row" style="width:100%">
-      <span class="meta" id="rPctTxt" style="min-width:32px">0%</span>
-      <input type="range" id="rJumpSlider" min="0" max="100" value="0" style="flex:1;padding:0;background:transparent;border:none">
-      <span class="meta" id="rPageInfoTxt" style="font-size:10.5px;color:var(--accent);display:none">Sayfa 1/1</span>
-      <span class="pill-tag ok" id="rPrefetchBadge" style="display:none">⚡ Hazır</span>
+    <div class="r-seek-row">
+      <button id="rPrevBtn" class="btn small">◀</button>
+      <input id="rPageSlider" type="range" min="0" max="100" value="0">
+      <button id="rNextBtn" class="btn small">▶</button>
     </div>
-    <div class="row" style="width:100%;justify-content:space-between">
-      <button class="btn small" id="rPrevBtn">◀ Önceki</button>
-      <button class="btn small" id="rChapsBtn">📑 Bölümler</button>
-      <button class="btn small" id="rTtsBtn">🔊 Dinle</button>
-      <button class="btn small" id="rAutoScrollBtn">⬇ Kaydır</button>
-      <button class="btn small" id="rNextBtn">Sonraki ▶</button>
+    <div class="r-bot-nav">
+      <button id="rOpenChaptersBtn" class="r-nav-btn"><span>📑</span><span>Bölümler</span></button>
+      <button id="rOpenTranslateBtn" class="r-nav-btn"><span>🌐</span><span>Çeviri</span></button>
+      <button id="rOpenAppearBtn" class="r-nav-btn"><span>Aa</span><span>Görünüm</span></button>
+      <button id="rOpenTtsBtn" class="r-nav-btn"><span>🔊</span><span>Sesli Oku</span></button>
+      <button id="rOpenToolsBtn" class="r-nav-btn"><span>🧰</span><span>Araçlar</span></button>
     </div>
   </div>
 </div>
 
-<div id="nightFilterOverlay"></div>
+<!-- ==================== OKUYUCU ALT ÇEKMECELERİ (BOTTOM SHEETS) ==================== -->
 
-<!-- ==========================================================================
-     MODALLAR
-     ========================================================================== -->
-
-<!-- KELIVO TARZI NOVEL EXTENSION / KAYNAK REPOLARI MODALI -->
-<div class="modal" id="extModal"><div class="sheet">
-  <div class="sheet-head">
-    <h3>🧩 Novel Kaynak & Eklenti Havuzu</h3>
-    <button class="btn small" data-close="extModal">✕</button>
-  </div>
-  <p class="meta" style="margin-bottom:8px">Kelivo / LNReader formatındaki web novel repolarından serileri ara, kütüphaneye bağla ve otomatik güncellemeleri çek.</p>
-  <div class="row">
-    <input class="grow" id="extSearchInput" placeholder="Seri veya kaynak ara (Wuxia, RoyalRoad, vb.)...">
-    <button class="btn primary small" id="extSearchBtn">🔍 Ara</button>
-  </div>
-  <div class="chips" id="extRepoChips" style="margin:8px 0">
-    <span class="chip active" data-repo="all">🌐 Tümü</span>
-    <span class="chip" data-repo="tr">🇹🇷 Türkçe Çeviriler</span>
-    <span class="chip" data-repo="en">🇬🇧 İngilizce Kaynaklar</span>
-    <span class="chip" data-repo="raw">🇨🇳 Ham (Raw / MTL)</span>
-  </div>
-  <div class="list" id="extResultList" style="max-height:48vh;overflow-y:auto"></div>
-</div></div>
-
-<!-- GELİŞMİŞ OKUYUCU, TİPOGRAFİ & TIKTOK TTS AYARLARI MODALI -->
-<div class="modal" id="rSetModal"><div class="sheet">
-  <div class="sheet-head">
-    <h3>⚙️ Okuyucu & Tipografi Masası</h3>
-    <button class="btn small" data-close="rSetModal">✕</button>
-  </div>
-
-  <div class="row">
-    <div class="grow">
-      <label>Okuma Modu</label>
-      <select id="rModeSel">
-        <option value="paged">📖 Sayfa Sayfa (Kasma Yapmaz, Sıfır Lag)</option>
-        <option value="scroll">📜 Dikey Kaydırma (Akıcı)</option>
-      </select>
+<!-- 1. Bölümler & Yer İmleri -->
+<div id="sheetChapters" class="modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>📑 Bölümler & Yer İmleri</h3>
+      <button class="btn small" data-close="sheetChapters">Kapat</button>
     </div>
-    <div class="grow">
-      <label>Tema</label>
-      <select id="rThemeSel">
-        <option value="night">Gece Mor</option>
-        <option value="amoled">AMOLED Siyah</option>
-        <option value="sepia">Sepya</option>
-        <option value="light">Aydınlık</option>
-      </select>
+    <div class="seg-tabs">
+      <button class="seg-tab active" data-chtab="list">Bölümler</button>
+      <button class="seg-tab" data-chtab="bookmarks">🔖 Yer İmleri</button>
+    </div>
+    <div id="chTabList">
+      <input id="chSearchInput" placeholder="Bölüm ara..." style="margin-bottom:8px">
+      <div id="rChapterList"></div>
+    </div>
+    <div id="chTabBookmarks" style="display:none">
+      <div id="rBookmarkList"></div>
     </div>
   </div>
+</div>
 
-  <div class="row" style="margin-top:4px">
-    <div class="grow">
-      <label>Yazı Tipi (Font)</label>
-      <select id="rFontSel">
-        <option value="Georgia, serif">Georgia (Edebi)</option>
-        <option value="Bookerly, serif">Bookerly (Kindle)</option>
-        <option value="Literata, serif">Literata (Google Play Books)</option>
-        <option value="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">Modern Sans</option>
-        <option value="'Palatino Linotype', Palatino, serif">Palatino</option>
-        <option value="'Times New Roman', Times, serif">Times Serif</option>
-        <option value="ui-monospace, monospace">Monospace (LitRPG)</option>
-      </select>
+<!-- 2. Okuyucu Çeviri Kontrolü -->
+<div id="sheetTranslate" class="modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>🌐 Bölüm Çeviri Kontrolü</h3>
+      <button class="btn small" data-close="sheetTranslate">Kapat</button>
     </div>
-    <div class="grow">
-      <label>Hizalama</label>
-      <select id="rAlignSel">
-        <option value="left">Sola Yaslı</option>
-        <option value="justify">İki Yana Yaslı</option>
-      </select>
+    <div class="grid2" style="margin-bottom:8px">
+      <button id="rTransNowBtn" class="btn primary">🌐 Bölümü Çevir</button>
+      <button id="rRetransBtn" class="btn warn">↻ Yeniden Çevir</button>
+      <button id="rRemoveTransBtn" class="btn danger">🗑️ Çeviriyi Kaldır</button>
+      <button id="rFixMissingBtn" class="btn ok">🩺 Eksikleri Tamir Et</button>
+    </div>
+    <label>Görünüm Modu</label>
+    <div class="seg-tabs" id="rTransModeTabs">
+      <button class="seg-tab active" data-rmode="tr">Çeviri</button>
+      <button class="seg-tab" data-rmode="bi">İki Dilli</button>
+      <button class="seg-tab" data-rmode="orig">Orijinal</button>
+    </div>
+    <label>Hızlı Çeviri Profili</label>
+    <select id="rQuickProfile">
+      <option value="main">✨ Ana Model (Kaliteli)</option>
+      <option value="fast">⚡ Hızlı / Ekonomik Model</option>
+    </select>
+    <label class="switch"><span>⚡ Otomatik Sonraki Bölümü Çevir (Arka Planda)</span><input id="rAutoNextTrans" type="checkbox"></label>
+    <label class="switch"><span>🛡️ Terim Kalkanı Sözlüğünü Uygula</span><input id="rUseGlossary" type="checkbox" checked></label>
+    <div id="rTransSheetStatus" class="status"></div>
+  </div>
+</div>
+
+<!-- 3. Gelişmiş Görünüm & Font Ayarları -->
+<div id="sheetAppearance" class="modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>Aa Görünüm & Font Ayarları</h3>
+      <button class="btn small" data-close="sheetAppearance">Kapat</button>
+    </div>
+
+    <label>Okuma Modu</label>
+    <div class="seg-tabs" id="rReadModeTabs">
+      <button class="seg-tab active" data-readmode="paged">📄 Sayfa Sayfa</button>
+      <button class="seg-tab" data-readmode="scroll">📜 Dikey Kaydırma</button>
+    </div>
+
+    <label>Okuma Teması</label>
+    <div class="swatch-row" id="rThemeSwatches">
+      <button class="swatch active" data-rtheme="dark" style="background:#08060e;color:#ece6f7">Gece</button>
+      <button class="swatch" data-rtheme="amoled" style="background:#000000;color:#d6d0e0">AMOLED</button>
+      <button class="swatch" data-rtheme="sepia" style="background:#f5ecd9;color:#3d2b1f">Sepya</button>
+      <button class="swatch" data-rtheme="paper" style="background:#fafafa;color:#18181b">Kağıt</button>
+      <button class="swatch" data-rtheme="forest" style="background:#0c1814;color:#d8ece4">Orman</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="meta">Özel Renk:</span>
+      <input id="rCustomBg" type="color" value="#08060e" style="width:42px;height:30px;padding:2px">
+      <input id="rCustomFg" type="color" value="#ece6f7" style="width:42px;height:30px;padding:2px">
+      <button id="rApplyCustomColors" class="btn small">Uygula</button>
+    </div>
+
+    <div class="row" style="margin-top:8px">
+      <div class="grow">
+        <label>Yazı Tipi</label>
+        <select id="rFontFamily">
+          <option value='Georgia, "Times New Roman", serif'>Georgia (Klasik Kitap)</option>
+          <option value='"Palatino Linotype", "Book Antiqua", serif'>Palatino (Edebi)</option>
+          <option value='Inter, system-ui, sans-serif'>Inter / Sistem (Modern)</option>
+          <option value='"Trebuchet MS", sans-serif'>Trebuchet (Yumuşak)</option>
+          <option value='"Courier New", monospace'>Monospace (Teknik)</option>
+        </select>
+      </div>
+      <div style="align-self:flex-end">
+        <button id="rLoadFontBtn" class="btn small">＋ .TTF Yükle</button>
+        <input id="rFontFileInput" type="file" accept=".ttf,.otf,.woff2" style="display:none">
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:6px">
+      <div><label>Boyut (<span id="lblRSize">18</span>px)</label><input id="rFontSize" type="range" min="13" max="32" value="18"></div>
+      <div><label>Satır Aralığı (<span id="lblRLh">1.8</span>)</label><input id="rLineHeight" type="range" min="1.25" max="2.4" step="0.05" value="1.8"></div>
+      <div><label>Paragraf Boşluğu (<span id="lblRPara">14</span>px)</label><input id="rParaSpace" type="range" min="4" max="32" value="14"></div>
+      <div><label>Kenar Boşluğu (<span id="lblRPad">18</span>px)</label><input id="rMarginX" type="range" min="8" max="42" value="18"></div>
+      <div><label>İlk Satır Girintisi</label><input id="rIndent" type="range" min="0" max="36" step="4" value="0"></div>
+      <div><label>Parlaklık</label><input id="rBrightness" type="range" min="0.05" max="1" step="0.05" value="1"></div>
+    </div>
+
+    <label class="switch"><span>🔤 Bionic Reading (Hızlı Okuma)</span><input id="rBionicToggle" type="checkbox"></label>
+    <label class="switch"><span>💬 Diyalogları Renklendir</span><input id="rDlgColorToggle" type="checkbox"></label>
+    <label class="switch"><span>🔊 Ses Tuşlarıyla Sayfa Çevir</span><input id="rVolKeysToggle" type="checkbox" checked></label>
+    <label class="switch"><span>📐 İki Yana Yasla (Justify)</span><input id="rJustifyToggle" type="checkbox"></label>
+  </div>
+</div>
+
+<!-- 4. TTS Sesli Okuma Paneli -->
+<div id="sheetTts" class="modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>🔊 Sesli Okuma (TTS)</h3>
+      <button class="btn small" data-close="sheetTts">Kapat</button>
+    </div>
+    <div class="row" style="margin-bottom:10px;justify-content:center">
+      <button id="ttsPrevBtn" class="btn">⏮</button>
+      <button id="ttsPlayPauseBtn" class="btn primary" style="min-width:116px">▶ Başlat</button>
+      <button id="ttsStopBtn" class="btn danger">⏹</button>
+      <button id="ttsNextBtn" class="btn">⏭</button>
+    </div>
+    <label>Ses Motoru</label>
+    <select id="rTtsEngine">
+      <option value="google_tr">🇹🇷 Türkçe Online Akış (Doğal)</option>
+      <option value="tiktok">🎵 TikTok Online TTS</option>
+      <option value="custom">🔧 Özel CapCut / TikTok Sunucu</option>
+      <option value="openai">✨ OpenAI / LiteRouter Neural</option>
+      <option value="system">📱 Cihaz TTS (Çevrimdışı)</option>
+    </select>
+    <label>Ses Seçimi</label>
+    <select id="rTtsVoice"></select>
+    <div class="grid2">
+      <div><label>Hız (<span id="lblTtsRate">1.0</span>x)</label><input id="rTtsRate" type="range" min="0.5" max="2.5" step="0.05" value="1.0"></div>
+      <div><label>Perde (<span id="lblTtsPitch">1.0</span>)</label><input id="rTtsPitch" type="range" min="0.6" max="1.6" step="0.05" value="1.0"></div>
+    </div>
+    <label>Uyku Zamanlayıcısı</label>
+    <select id="rTtsSleep">
+      <option value="0">Kapalı</option>
+      <option value="15">15 Dakika</option>
+      <option value="30">30 Dakika</option>
+      <option value="60">60 Dakika</option>
+    </select>
+    <label class="switch"><span>⏩ Bölüm Bitince Sonrakine Geç</span><input id="rTtsAutoNext" type="checkbox" checked></label>
+    <div id="rTtsStatus" class="status"></div>
+  </div>
+</div>
+
+<!-- 5. Okuyucu Ek Araçları -->
+<div id="sheetTools" class="modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3>🧰 Okuyucu Araçları</h3>
+      <button class="btn small" data-close="sheetTools">Kapat</button>
+    </div>
+    <div class="grid2">
+      <button id="rToolSearchBtn" class="btn">🔍 Bölümde Ara</button>
+      <button id="rToolWikiBtn" class="btn">🧠 Seri Wiki / Karakter</button>
+      <button id="rToolGlossaryBtn" class="btn">🛡️ Terim Kalkanı</button>
+      <button id="rToolAmbienceBtn" class="btn">🌧️ Ambiyans Sesi</button>
+      <button id="rToolPipBtn" class="btn">📺 PiP (Küçük Pencere)</button>
+      <button id="rToolImmersiveBtn" class="btn">⛶ Tam Ekran</button>
+      <button id="rToolMangaCropBtn" class="btn">✂️ Webtoon Akıllı Kırp</button>
+      <button id="rToolExportEpubBtn" class="btn ok">📦 Çeviriyi EPUB İndir</button>
     </div>
   </div>
+</div>
 
-  <div class="row" style="margin-top:6px">
-    <div class="grow"><label>Yazı Boyutu: <span id="rSizeVal">18</span>px</label><input type="range" id="rSizeRange" min="13" max="32" value="18"></div>
-    <div class="grow"><label>Satır Aralığı: <span id="rLhVal">1.8</span></label><input type="range" id="rLhRange" min="1.2" max="2.4" step="0.1" value="1.8"></div>
-  </div>
-
-  <div class="row" style="margin-top:4px">
-    <div class="grow"><label>Paragraf Boşluğu</label><select id="rGapSel"><option value="0.6em">Kompakt</option><option value="1.0em" selected>Normal</option><option value="1.4em">Ferah</option></select></div>
-    <div class="grow"><label>Kenar Boşluğu</label><select id="rMarginSel"><option value="12px">Dar</option><option value="18px" selected>Normal</option><option value="26px">Geniş</option></select></div>
-  </div>
-
-  <!-- TİKTOK ONLINE TÜRKÇE TTS AYARLARI -->
-  <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin:10px 0">
-    <div class="row" style="justify-content:space-between;margin-bottom:4px">
-      <span style="font-size:12px;font-weight:750;color:var(--accent);display:flex;align-items:center;gap:4px">🎵 TikTok & Neural Online TTS</span>
-      <span class="pill-tag ok">Türkçe Aktif</span>
-    </div>
+<!-- ==================== GENEL MODALLAR ==================== -->
+<div id="bookEditModal" class="modal center">
+  <div class="sheet">
+    <div class="sheet-head"><h3>📚 Kitabı Düzenle</h3><button class="btn small" data-close="bookEditModal">✕</button></div>
+    <input id="beId" type="hidden">
+    <label>Kitap Başlığı</label><input id="beTitle">
+    <label>Yazar</label><input id="beAuthor">
+    <label>Durum</label>
+    <select id="beStatus">
+      <option value="reading">Okunuyor</option>
+      <option value="plan">Planlanan</option>
+      <option value="done">Tamamlandı</option>
+    </select>
+    <label>Etiketler (virgülle)</label><input id="beTags" placeholder="fantastik, litrpg, isekai">
+    <label>Kapak URL veya Cihazdan Seç</label>
     <div class="row">
+      <input id="beCoverUrl" class="grow" placeholder="https://...">
+      <button id="beCoverFileBtn" class="btn small">🖼️ Seç</button>
+      <input id="beCoverFileInput" type="file" accept="image/*" style="display:none">
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="beSaveBtn" class="btn primary grow">Kaydet</button>
+      <button class="btn" data-close="bookEditModal">İptal</button>
+    </div>
+  </div>
+</div>
+
+<div id="novelDetailModal" class="modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h3 id="ndTitle">Roman Detayı</h3><button class="btn small" data-close="novelDetailModal">✕</button></div>
+    <div class="row" style="align-items:flex-start;margin-bottom:10px">
+      <img id="ndCover" style="width:76px;height:108px;border-radius:10px;object-fit:cover;background:var(--surface2)">
       <div class="grow">
-        <label>Ses Motoru</label>
-        <select id="rTtsEngineSel">
-          <option value="tiktok">TikTok Online Sesler (Önerilen)</option>
-          <option value="device">Cihaz Dahili TTS</option>
-        </select>
-      </div>
-      <div class="grow">
-        <label>TikTok Ses Tonu</label>
-        <select id="rTtsTiktokVoiceSel">
-          <option value="tr_001">🇹🇷 Türkçe Standart (Akıcı)</option>
-          <option value="tr_male_1">🇹🇷 Türkçe Erkek (Edebi)</option>
-          <option value="tr_female_1">🇹🇷 Türkçe Kadın (Doğal)</option>
-          <option value="en_us_001">🇺🇸 İngilizce - Narrator</option>
-          <option value="en_us_006">🇺🇸 İngilizce - Energetic</option>
-        </select>
+        <div id="ndAuthor" class="meta"></div>
+        <div id="ndSummary" style="font-size:12.5px;margin-top:6px;max-height:92px;overflow-y:auto"></div>
       </div>
     </div>
-    <div class="row" style="margin-top:4px">
-      <div class="grow"><label>Okuma Hızı: <span id="rTtsRateVal">1.0</span>x</label><input type="range" id="rTtsRate" min="0.6" max="2.2" step="0.1" value="1.0"></div>
+    <div class="row" style="margin-bottom:8px">
+      <button id="ndAddLibBtn" class="btn primary grow">＋ Kütüphaneye Ekle & İndir</button>
+      <button id="ndWatchBtn" class="btn ok small">🔔 Takip Et</button>
     </div>
-    <div class="row" style="margin-top:4px">
-      <label class="switch grow"><span>🎧 Bölüm bitince sonrakine otomatik geç</span><input type="checkbox" id="rTtsContToggle"><span class="slider"></span></label>
+    <div id="ndChaptersMeta" class="meta" style="margin-bottom:6px"></div>
+    <div id="ndChapterList" style="max-height:36vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<div id="scraperModal" class="modal center">
+  <div class="sheet">
+    <div class="sheet-head"><h3>⚡ Seri Bölüm İndirici</h3><button class="btn small" data-close="scraperModal">✕</button></div>
+    <label>Seri Adı</label><input id="scrTitle" placeholder="Web Romanı">
+    <label>Başlangıç Bölüm URL'si</label><input id="scrUrl" placeholder="https://...">
+    <label>Çekilecek Bölüm Sayısı</label><input id="scrCount" type="number" min="1" max="200" value="10">
+    <div class="row" style="margin-top:10px">
+      <button id="scrStartBtn" class="btn primary grow">⚡ İndirmeyi Başlat</button>
+      <button id="scrStopBtn" class="btn danger" style="display:none">Durdur</button>
+    </div>
+    <div id="scrStatus" class="status"></div>
+  </div>
+</div>
+
+<div id="notifModal" class="modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h3>🔔 Bildirimler & Yeni Bölümler</h3><button id="clearNotifsBtn" class="btn small">Temizle</button></div>
+    <div id="notifList"></div>
+  </div>
+</div>
+
+<div id="glossaryModal" class="modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h3>🛡️ Terim Kalkanı (Sözlük)</h3><button class="btn small" data-close="glossaryModal">✕</button></div>
+    <div class="row" style="margin-bottom:8px">
+      <input id="glSrc" class="grow" placeholder="Orijinal terim">
+      <input id="glTgt" class="grow" placeholder="Sabit çevirisi">
+      <button id="glAddBtn" class="btn primary small">Ekle</button>
+    </div>
+    <div id="glossaryList"></div>
+  </div>
+</div>
+
+<div id="flashcardModal" class="modal center">
+  <div class="sheet">
+    <div class="sheet-head"><h3>🃏 Kelime Kartları</h3><button class="btn small" data-close="flashcardModal">✕</button></div>
+    <div id="fcBody"></div>
+  </div>
+</div>
+
+<div id="ambienceModal" class="modal center">
+  <div class="sheet">
+    <div class="sheet-head"><h3>🌧️ Okuma Ambiyans Sesleri</h3><button class="btn small" data-close="ambienceModal">✕</button></div>
+    <div class="grid2" style="margin-bottom:10px">
+      <button class="btn" data-amb="rain">🌧️ Yağmur</button>
+      <button class="btn" data-amb="fire">🔥 Şömine</button>
+      <button class="btn" data-amb="wind">🍃 Gece Rüzgarı</button>
+      <button class="btn danger" data-amb="off">🔇 Sessiz</button>
+    </div>
+    <label>Ses Düzeyi</label>
+    <input id="ambVolume" type="range" min="0.05" max="1" step="0.05" value="0.35">
+  </div>
+</div>
+
+<div id="storageModal" class="modal center">
+  <div class="sheet">
+    <div class="sheet-head"><h3>💾 Depolama & Önbellek Yöneticisi</h3><button class="btn small" data-close="storageModal">✕</button></div>
+    <div id="storageSummary" class="meta" style="margin-bottom:10px"></div>
+    <div id="storageBookList" style="max-height:36vh;overflow-y:auto;margin-bottom:10px"></div>
+    <div class="row">
+      <button id="clearTmCacheBtn" class="btn warn small grow">🧹 TM Önbelleğini Temizle</button>
+      <button id="emptyTrashBtn" class="btn danger small grow">🗑️ Çöp Kutusunu Boşalt</button>
     </div>
   </div>
+</div>
 
-  <!-- OTOMATİK ÇEVİRİ VE DİĞER KONTROLLER -->
-  <label class="switch"><span>⚡ Sonraki Bölümü Arka Planda Otomatik Çevir</span><input type="checkbox" id="rAutoTransNextToggle" checked><span class="slider"></span></label>
-  <label class="switch"><span>🎮 LitRPG Sistem Kutularını HUD Kartı Yap</span><input type="checkbox" id="rLitrpgToggle"><span class="slider"></span></label>
-  <label class="switch"><span>💬 Diyalogları Renklendir</span><input type="checkbox" id="rDlgColorToggle"><span class="slider"></span></label>
-  <label class="switch"><span>⚡ Bionic Reading (Hızlı Odak)</span><input type="checkbox" id="rBionicToggle"><span class="slider"></span></label>
-  <label class="switch"><span>📏 Yatay Okuma Cetveli</span><input type="checkbox" id="rRulerToggle"><span class="slider"></span></label>
-
-  <div class="row wrap" style="margin-top:10px">
-    <button class="btn small primary" id="rBatchTransBtn">📦 Toplu Çevir</button>
-    <button class="btn small pink" id="rDriftBtn">🔍 Terim Kalkanı</button>
-    <button class="btn small ok" id="rWikiBtn">🧬 Seri Wiki</button>
-    <button class="btn small" id="rHlListBtn">🖍️ Vurgular</button>
-    <button class="btn small" id="rExportEpubBtn">⬇ EPUB</button>
+<div id="debugModal" class="modal center">
+  <div class="sheet">
+    <div class="sheet-head"><h3>🛠️ Sistem Günlüğü & Bütçe</h3><button class="btn small" data-close="debugModal">✕</button></div>
+    <div id="budgetStats" class="card" style="padding:10px;margin-bottom:8px;font-size:12px"></div>
+    <pre id="debugLogs" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;font-size:11px;max-height:38vh;overflow:auto;white-space:pre-wrap"></pre>
   </div>
-</div></div>
+</div>
 
-<!-- DİĞER SİSTEM MODALLARI -->
-<div class="modal" id="modelModal"><div class="sheet">
-  <div class="sheet-head"><h3>🤖 Model Seç</h3><button class="btn small" data-close="modelModal">✕</button></div>
-  <input id="modelSearch" placeholder="Model ara..." style="margin-bottom:8px">
-  <div class="list" id="modelList"></div>
-</div></div>
-
-<div class="modal" id="chapModal"><div class="sheet">
-  <div class="sheet-head">
-    <h3>📑 Bölümler</h3>
-    <button class="btn small ok" id="rRecapBtn">🧠 Nerde Kalmıştım</button>
-    <button class="btn small" data-close="chapModal">✕</button>
+<div id="infoSheetModal" class="modal center">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="infoSheetTitle">Bilgi</h3><button class="btn small" data-close="infoSheetModal">✕</button></div>
+    <div id="infoSheetBody" style="white-space:pre-wrap;line-height:1.65;max-height:54vh;overflow-y:auto;margin-bottom:12px"></div>
+    <div class="row">
+      <button id="infoSheetCopyBtn" class="btn primary small">📋 Kopyala</button>
+      <button id="infoSheetExtraBtn" class="btn ok small" style="display:none"></button>
+      <button class="btn small" data-close="infoSheetModal" style="margin-left:auto">Kapat</button>
+    </div>
   </div>
-  <div class="list" id="chapList"></div>
-</div></div>
+</div>
 
-<div class="modal" id="bookSearchModal"><div class="sheet">
-  <div class="sheet-head"><h3>📚 Tüm Kitapta Arama Sonuçları</h3><button class="btn small" data-close="bookSearchModal">✕</button></div>
-  <div class="list" id="bookSearchList"></div>
-</div></div>
-
-<div class="modal" id="driftModal"><div class="sheet">
-  <div class="sheet-head"><h3>🔍 Terim Tutarlılık Kalkanı</h3><button class="btn small" data-close="driftModal">✕</button></div>
-  <div class="list" id="driftList"></div>
-</div></div>
-
-<div class="modal" id="bookEditModal"><div class="sheet">
-  <div class="sheet-head"><h3>✏️ Kitabı Düzenle</h3><button class="btn small" data-close="bookEditModal">✕</button></div>
-  <input type="hidden" id="beId">
-  <label>Kitap Adı</label>
-  <input id="beTitle">
-  <div class="row">
-    <div class="grow"><label>Yazar / Kaynak</label><input id="beAuthor"></div>
-    <div class="grow"><label>Raf</label><select id="beStatus"><option value="reading">📖 Okunuyor</option><option value="plan">⏳ Okunacak</option><option value="done">✅ Tamamlandı</option><option value="hold">⏸️ Beklemede</option></select></div>
+<div id="promptSheetModal" class="modal center">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="promptSheetTitle">Giriş</h3></div>
+    <label id="promptSheetLabel"></label>
+    <input id="promptSheetInput">
+    <div class="row" style="margin-top:12px">
+      <button id="promptSheetOk" class="btn primary grow">Tamam</button>
+      <button id="promptSheetCancel" class="btn">İptal</button>
+    </div>
   </div>
-  <label>Etiketler</label>
-  <input id="beTags">
-  <label>Kapak Görseli</label>
-  <div class="row">
-    <input class="grow" id="beCoverUrl" placeholder="URL...">
-    <button class="btn small" id="beCoverFileBtn">🖼️ Seç</button>
-    <input type="file" id="beCoverFileInput" accept="image/*" hidden>
-  </div>
-  <button class="btn primary grow" id="beSaveBtn" style="margin-top:12px">💾 Kaydet</button>
-</div></div>
+</div>
 
-<div class="modal" id="flashcardModal"><div class="sheet">
-  <div class="sheet-head"><h3>🃏 Kelime Kartları (SM-2)</h3><span class="meta" id="fcProgressTxt">0/0</span><button class="btn small" data-close="flashcardModal">✕</button></div>
-  <div id="fcStage"></div>
-  <div class="row" id="fcActions" style="margin-top:12px;display:none">
-    <button class="btn danger grow" id="fcAgainBtn">❌ Tekrar Et</button>
-    <button class="btn ok grow" id="fcGoodBtn">✅ Bildim</button>
-  </div>
-  <div class="list" id="fcAllList" style="margin-top:12px"></div>
-</div></div>
-
-<div class="modal" id="browserHistModal"><div class="sheet">
-  <div class="sheet-head"><h3>🕘 Tarayıcı Geçmişi</h3><button class="btn small danger" id="clearBrowserHistBtn">Temizle</button><button class="btn small" data-close="browserHistModal">✕</button></div>
-  <input id="browserHistSearch" placeholder="Ara..." style="margin-bottom:8px">
-  <div class="list" id="browserHistList"></div>
-</div></div>
-
-<div class="modal" id="wikiModal"><div class="sheet">
-  <div class="sheet-head"><h3>🧬 Seri Wiki & İlişki Haritası</h3><button class="btn small" data-close="wikiModal">✕</button></div>
-  <div class="row" style="margin-bottom:8px">
-    <button class="btn small primary" id="wikiScanCurBtn">✨ Bölümü Tara</button>
-    <button class="btn small pink" id="wikiScanMultiBtn">📚 Çoklu Tara</button>
-    <button class="btn small ok" id="wikiSyncGlossBtn">📖 Sözlüğe Aktar</button>
-  </div>
-  <div id="wikiGraphWrap" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;height:240px;margin-bottom:8px;position:relative">
-    <svg id="wikiSvg" width="100%" height="100%" viewBox="0 0 500 240"></svg>
-  </div>
-  <div id="wikiNodeDetail" class="card" style="display:none;padding:8px;margin-bottom:8px"></div>
-  <div class="list" id="wikiList"></div>
-</div></div>
-
-<div class="modal" id="notifModal"><div class="sheet">
-  <div class="sheet-head"><h3>🔔 Yeni Bölüm Takipçisi</h3><button class="btn small primary" id="checkWatchBtn">🔄 Kontrol Et</button><button class="btn small" data-close="notifModal">✕</button></div>
-  <div class="row" style="margin-bottom:8px">
-    <input class="grow" id="watchTitle" placeholder="Seri Adı">
-    <input class="grow" id="watchUrl" placeholder="URL...">
-    <button class="btn small ok" id="addWatchBtn">＋ Ekle</button>
-  </div>
-  <div class="list" id="watchList" style="margin-bottom:8px"></div>
-  <div class="list" id="notifList"></div>
-</div></div>
-
-<div class="modal" id="scraperModal"><div class="sheet">
-  <div class="sheet-head"><h3>⚡ Web Novel Bölüm İndirici</h3><button class="btn small" data-close="scraperModal">✕</button></div>
-  <label>Kitap Adı</label>
-  <input id="scrTitle">
-  <label>Başlangıç Bölüm URL</label>
-  <input id="scrUrl">
-  <div class="row">
-    <div class="grow"><label>Bölüm Sayısı</label><input id="scrCount" type="number" min="1" max="100" value="10"></div>
-    <div class="grow"><label>Kitaba Ekle</label><select id="scrBookSel"><option value="">Yeni oluştur</option></select></div>
-  </div>
-  <div class="row" style="margin-top:10px">
-    <button class="btn primary grow" id="scrStartBtn">⚡ Başlat</button>
-    <button class="btn danger" id="scrStopBtn" disabled>⏹ Durdur</button>
-  </div>
-  <div class="progress" id="scrProg" style="height:3px;background:var(--border);margin-top:8px;display:none"><div style="height:100%;background:linear-gradient(90deg,var(--primary),var(--pink));width:0%"></div></div>
-  <div class="status" id="scrStatus" style="font-size:11.5px;color:var(--accent);margin-top:4px"></div>
-</div></div>
-
-<div class="modal" id="fmhyModal"><div class="sheet">
-  <div class="sheet-head"><h3>🧭 FMHY Okuma Merkezi</h3><button class="btn small ok" id="fmhyTestAllBtn">📡 Test Et</button><button class="btn small" data-close="fmhyModal">✕</button></div>
-  <input id="fmhySearch" placeholder="Arama..." style="margin-bottom:8px">
-  <div id="fmhyBody"></div>
-</div></div>
-
-<div class="modal" id="raceModal"><div class="sheet">
-  <div class="sheet-head"><h3>🏁 Model Yarışı</h3><button class="btn small" data-close="raceModal">✕</button></div>
-  <div class="list" id="raceResults"></div>
-</div></div>
-
-<div class="modal" id="altModal"><div class="sheet">
-  <div class="sheet-head"><h3>✨ 3 Alternatif Çeviri</h3><button class="btn small" data-close="altModal">✕</button></div>
-  <div class="list" id="altResults"></div>
-</div></div>
-
-<div class="modal" id="quoteModal"><div class="sheet">
-  <div class="sheet-head"><h3>🖼️ Alıntı Kartı (PNG)</h3><button class="btn small" data-close="quoteModal">✕</button></div>
-  <canvas id="quoteCanvas" width="900" height="520" style="width:100%;border-radius:10px;border:1px solid var(--border)"></canvas>
-  <button class="btn primary grow" id="quoteDlBtn" style="margin-top:8px">⬇ PNG İndir</button>
-</div></div>
-
-<div class="modal" id="opdsModal"><div class="sheet">
-  <div class="sheet-head"><h3>📡 OPDS Katalog</h3><button class="btn small" data-close="opdsModal">✕</button></div>
-  <div class="row" style="margin-bottom:8px">
-    <input class="grow" id="opdsUrl" value="https://standardebooks.org/feeds/opds">
-    <button class="btn primary" id="opdsLoadBtn">Yükle</button>
-  </div>
-  <div class="list" id="opdsList"></div>
-</div></div>
-
-<div class="modal" id="trashModal"><div class="sheet">
-  <div class="sheet-head"><h3>🗑️ Çöp Kutusu</h3><button class="btn small" data-close="trashModal">✕</button></div>
-  <div class="list" id="trashList"></div>
-</div></div>
-
-<div class="modal" id="debugModal"><div class="sheet">
-  <div class="sheet-head"><h3>🐞 Hata Konsolu</h3><button class="btn small" id="copyDebugBtn">📋</button><button class="btn small" data-close="debugModal">✕</button></div>
-  <pre id="debugLogs" style="font-size:11px;white-space:pre-wrap;color:#c4b5fd;background:var(--bg);padding:8px;border-radius:8px;max-height:55vh;overflow:auto"></pre>
-</div></div>
-
-<div class="modal" id="infoSheetModal"><div class="sheet">
-  <div class="sheet-head">
-    <h3 id="infoSheetTitle">Bilgi</h3>
-    <button class="btn small ok" id="infoSheetExtraBtn" style="display:none"></button>
-    <button class="btn small" id="infoSheetCopyBtn" style="display:none">📋</button>
-    <button class="btn small" data-close="infoSheetModal">✕</button>
-  </div>
-  <div id="infoSheetBody" style="white-space:pre-wrap;line-height:1.6;font-size:13px;color:var(--text)"></div>
-</div></div>
-
-<div class="modal" id="promptSheetModal"><div class="sheet">
-  <div class="sheet-head">
-    <h3 id="promptSheetTitle">Giriş</h3>
-    <button class="btn small" data-close="promptSheetModal">✕</button>
-  </div>
-  <label id="promptSheetLabel"></label>
-  <input id="promptSheetInput">
-  <div class="row" style="margin-top:12px">
-    <button class="btn grow" id="promptSheetCancel">İptal</button>
-    <button class="btn primary grow" id="promptSheetOk">Tamam</button>
-  </div>
-</div></div>
-
-<div id="lightbox"><img id="lbImg" src="" alt=""></div>
+<div id="lightbox"><img id="lightboxImg" src="" alt=""></div>
 <div id="toast"></div>
 
+<script src="pdf.min.js"></script>
 <script src="core.js"></script>
 <script src="extras.js"></script>
 </body>
